@@ -2,6 +2,7 @@
 
 ## Purpose
 This document explains how the MVP is organized for local development today and extension to Raspberry Pi robot control later.
+For Freenove Tank placeholder details, see `docs/FREENOVE_PLACEHOLDER.md`.
 
 ## Design Principles
 - Interface-first modules for easy component swapping.

@@ -1,5 +1,8 @@
+from robot_brain.app import build_executor
 from robot_brain.app import build_provider
 from robot_brain.config import RuntimeConfig
+from robot_brain.executors.freenove_placeholder import FreenovePlaceholderExecutor
+from robot_brain.executors.mock import MockExecutor
 from robot_brain.providers.local_rule_based import LocalRuleBasedProvider
 from robot_brain.providers.ollama import OllamaProvider
 from robot_brain.providers.openai_compatible import OpenAICompatibleProvider
@@ -34,3 +37,23 @@ def test_build_provider_openai_mode() -> None:
     assert isinstance(provider, OpenAICompatibleProvider)
     assert provider.base_url == "https://example.local"
     assert provider.model == "model-x"
+
+
+def test_build_executor_defaults_to_mock() -> None:
+    config = RuntimeConfig(freenove_placeholder_enabled=False)
+    executor = build_executor(config, logger=None)
+    assert isinstance(executor, MockExecutor)
+
+
+def test_build_executor_freenove_placeholder_mode() -> None:
+    config = RuntimeConfig(
+        freenove_placeholder_enabled=True,
+        freenove_pin_profile="pi5_rev_a",
+        freenove_pwm_min=0.25,
+        freenove_pwm_max=0.75,
+    )
+    executor = build_executor(config, logger=None)
+    assert isinstance(executor, FreenovePlaceholderExecutor)
+    assert executor.pin_profile == "pi5_rev_a"
+    assert executor.pwm_min == 0.25
+    assert executor.pwm_max == 0.75

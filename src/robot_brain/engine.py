@@ -96,11 +96,30 @@ class RobotBrainEngine:
             )
             decision.produced_json = generation.payload
             decision.validation_outcome = model_to_dict(generation.validation)
+            self._log(
+                event="command_validation_result",
+                turn=turn,
+                message="Command JSON validation completed.",
+                details={
+                    "is_valid": generation.validation.is_valid,
+                    "errors": generation.validation.errors,
+                },
+            )
 
             if generation.validation.is_valid and generation.payload is not None:
                 commands = generation.payload["commands"]
+                self._log(
+                    event="parsed_command_list",
+                    turn=turn,
+                    message="Parsed validated command list.",
+                    details={"commands": commands, "command_count": len(commands)},
+                )
                 execution = self.executor.execute(commands, dry_run=dry_run)
                 decision.execution_outcome = model_to_dict(execution)
+                decision.hardware_target = _build_hardware_target(
+                    self.executor, dry_run=dry_run
+                )
+                decision.mapped_action_summary = _build_mapped_action_summary(execution.steps)
                 decision.final_decision = "EXECUTE_COMMANDS"
                 assistant_message = generation.payload.get(
                     "assistant_message", "Commands prepared."
@@ -115,6 +134,16 @@ class RobotBrainEngine:
                     turn=turn,
                     message="Commands executed via executor.",
                     details={"command_count": len(commands), "dry_run": dry_run},
+                )
+                self._log(
+                    event="execution_summary",
+                    turn=turn,
+                    message="Execution summary captured.",
+                    details={
+                        "hardware_target": decision.hardware_target,
+                        "mapped_action_summary": decision.mapped_action_summary,
+                        "step_count": len(execution.steps),
+                    },
                 )
             else:
                 assistant_message = (
@@ -194,3 +223,24 @@ class RobotBrainEngine:
             message=message,
             details=details,
         )
+
+
+def _build_hardware_target(executor: CommandExecutor, *, dry_run: bool) -> dict[str, Any]:
+    return {
+        "executor": executor.__class__.__name__,
+        "pin_profile": getattr(executor, "pin_profile", None),
+        "dry_run": dry_run,
+    }
+
+
+def _build_mapped_action_summary(steps: list[Any]) -> list[str]:
+    summary: list[str] = []
+    for step in steps:
+        command = getattr(step, "command", {})
+        if isinstance(command, dict):
+            op = command.get("op")
+            cmd = command.get("cmd")
+            value = op or cmd
+            if isinstance(value, str):
+                summary.append(value)
+    return summary

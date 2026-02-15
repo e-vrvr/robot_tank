@@ -1,0 +1,9 @@
+from pathlib import Path
+
+
+def test_command_generation_prompt_has_freenove_safety_guidance() -> None:
+    prompt = Path("prompts/command_generation.md").read_text(encoding="utf-8")
+    assert "Freenove Tank Robot Kit" in prompt
+    assert "MOVE default speed: 0.4" in prompt
+    assert "TURN default speed: 0.3" in prompt
+    assert "ambiguous or unsafe" in prompt

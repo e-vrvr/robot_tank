@@ -14,3 +14,9 @@ openai_model = "gpt-4o-mini"
 jsonl_path = "logs/decisions.jsonl"
 sqlite_enabled = false
 sqlite_path = "logs/audit.db"
+
+[hardware]
+freenove_placeholder_enabled = false
+freenove_pin_profile = "freenove_tank_default"
+freenove_pwm_min = 0.2
+freenove_pwm_max = 0.8

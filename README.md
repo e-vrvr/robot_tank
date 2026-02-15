@@ -132,6 +132,9 @@ Recommended models:
 ## CLI Commands
 - `/help` show help
 - `/reload-prompts` reload prompt files without restart
+- `/hardware-status` show active executor/profile/dry-run mode
+- `/robot-name` show currently configured robot name
+- `/set-robot-name <name>` update robot name used for wake phrase matching
 - `/quit` or `/exit` stop loop
 
 ## Example Interactions
@@ -181,3 +184,9 @@ Fallback syntax check (works without pytest):
 ```bash
 python3 -m compileall -q src tests
 ```
+
+## Freenove Placeholder
+See `docs/FREENOVE_PLACEHOLDER.md` for:
+- laptop simulation runbook
+- Raspberry Pi 5 placeholder runbook
+- logging checkpoints and verification checklist

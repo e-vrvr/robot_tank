@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from robot_brain.config import load_env_file
 from robot_brain.config import load_runtime_config
 
@@ -28,6 +30,10 @@ def test_runtime_config_defaults_when_files_missing(tmp_path: Path, monkeypatch)
         "OPENAI_API_KEY",
         "OLLAMA_BASE_URL",
         "OLLAMA_MODEL",
+        "RB_FREENOVE_ENABLED",
+        "RB_FREENOVE_PIN_PROFILE",
+        "RB_FREENOVE_PWM_MIN",
+        "RB_FREENOVE_PWM_MAX",
     ):
         monkeypatch.delenv(key, raising=False)
 
@@ -39,6 +45,10 @@ def test_runtime_config_defaults_when_files_missing(tmp_path: Path, monkeypatch)
     assert config.audit_jsonl_path == "logs/decisions.jsonl"
     assert config.ollama_base_url == "http://localhost:11434"
     assert config.ollama_model == "qwen2.5:7b"
+    assert config.freenove_placeholder_enabled is False
+    assert config.freenove_pin_profile == "freenove_tank_default"
+    assert config.freenove_pwm_min == 0.2
+    assert config.freenove_pwm_max == 0.8
 
 
 def test_runtime_config_toml_then_env_override(tmp_path: Path, monkeypatch) -> None:
@@ -55,6 +65,11 @@ def test_runtime_config_toml_then_env_override(tmp_path: Path, monkeypatch) -> N
             "[audit]\n"
             "jsonl_path = \"logs/custom.jsonl\"\n"
             "sqlite_enabled = true\n"
+            "[hardware]\n"
+            "freenove_placeholder_enabled = true\n"
+            "freenove_pin_profile = \"pi5_rev_a\"\n"
+            "freenove_pwm_min = 0.25\n"
+            "freenove_pwm_max = 0.75\n"
         ),
         encoding="utf-8",
     )
@@ -71,6 +86,10 @@ def test_runtime_config_toml_then_env_override(tmp_path: Path, monkeypatch) -> N
     assert config.max_history_messages == 5
     assert config.openai_model == "gpt-x"
     assert config.audit_sqlite_enabled is True
+    assert config.freenove_placeholder_enabled is True
+    assert config.freenove_pin_profile == "pi5_rev_a"
+    assert config.freenove_pwm_min == 0.25
+    assert config.freenove_pwm_max == 0.75
 
 
 def test_runtime_config_accepts_ollama_env_overrides(tmp_path: Path, monkeypatch) -> None:
@@ -81,3 +100,28 @@ def test_runtime_config_accepts_ollama_env_overrides(tmp_path: Path, monkeypatch
     )
     assert config.ollama_base_url == "http://127.0.0.1:11434"
     assert config.ollama_model == "llama3.1:8b"
+
+
+def test_runtime_config_accepts_freenove_env_overrides(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setenv("RB_FREENOVE_ENABLED", "true")
+    monkeypatch.setenv("RB_FREENOVE_PIN_PROFILE", "pi5_rev_b")
+    monkeypatch.setenv("RB_FREENOVE_PWM_MIN", "0.3")
+    monkeypatch.setenv("RB_FREENOVE_PWM_MAX", "0.9")
+    config = load_runtime_config(
+        config_path=tmp_path / "missing.toml", env_path=tmp_path / ".env"
+    )
+    assert config.freenove_placeholder_enabled is True
+    assert config.freenove_pin_profile == "pi5_rev_b"
+    assert config.freenove_pwm_min == 0.3
+    assert config.freenove_pwm_max == 0.9
+
+
+def test_runtime_config_rejects_invalid_freenove_pwm_range(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setenv("RB_FREENOVE_PWM_MIN", "0.8")
+    monkeypatch.setenv("RB_FREENOVE_PWM_MAX", "0.2")
+    with pytest.raises(ValueError, match="freenove_pwm_min must be <= freenove_pwm_max"):
+        load_runtime_config(config_path=tmp_path / "missing.toml", env_path=tmp_path / ".env")

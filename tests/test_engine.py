@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import io
 import json
+import logging
 from pathlib import Path
 
 from robot_brain.engine import RobotBrainEngine
@@ -14,6 +16,7 @@ from robot_brain.providers.local_rule_based import LocalRuleBasedProvider
 from robot_brain.services.classifier import IntentClassifierService
 from robot_brain.services.command_generation import CommandGenerationService
 from robot_brain.services.smalltalk import SmalltalkService
+from robot_brain.structured_logging import JsonFormatter
 
 
 def test_engine_smalltalk_path_writes_audit(tmp_path: Path) -> None:
@@ -48,6 +51,9 @@ def test_engine_action_path_executes_dry_run(tmp_path: Path) -> None:
     assert result.execution_outcome is not None
     assert result.execution_outcome["steps"][0]["status"] == "DRY_RUN"
     assert sink.records[0]["final_decision"] == "EXECUTE_COMMANDS"
+    assert sink.records[0]["hardware_target"]["executor"] == "MockExecutor"
+    assert sink.records[0]["hardware_target"]["dry_run"] is True
+    assert "MOVE" in sink.records[0]["mapped_action_summary"]
 
 
 def test_engine_refuses_when_commands_stay_invalid(tmp_path: Path) -> None:
@@ -68,7 +74,35 @@ def test_engine_refuses_when_commands_stay_invalid(tmp_path: Path) -> None:
     assert sink.records[0]["validation_outcome"]["is_valid"] is False
 
 
-def _build_engine(provider, registry: PromptRegistry, sink) -> RobotBrainEngine:
+def test_engine_logs_parsed_commands_validation_and_execution_summary(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = LocalRuleBasedProvider()
+    sink = _InMemoryAuditSink()
+
+    logger_stream = io.StringIO()
+    logger = logging.getLogger("test_engine_ingress_logger")
+    logger.handlers = []
+    logger.propagate = False
+    handler = logging.StreamHandler(logger_stream)
+    handler.setFormatter(JsonFormatter())
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+
+    engine = _build_engine(provider=provider, registry=registry, sink=sink, logger=logger)
+    engine.handle_turn(
+        TurnContext(session_id="s1", turn_id="t4", user_input="move forward 15cm"),
+        dry_run=True,
+    )
+    payloads = [
+        json.loads(line) for line in logger_stream.getvalue().splitlines() if line.strip()
+    ]
+    events = [payload.get("event") for payload in payloads]
+    assert "command_validation_result" in events
+    assert "parsed_command_list" in events
+    assert "execution_summary" in events
+
+
+def _build_engine(provider, registry: PromptRegistry, sink, logger=None) -> RobotBrainEngine:
     classifier = IntentClassifierService(provider=provider, prompt_registry=registry)
     generator = CommandGenerationService(
         provider=provider,
@@ -83,6 +117,7 @@ def _build_engine(provider, registry: PromptRegistry, sink) -> RobotBrainEngine:
         executor=MockExecutor(),
         memory=RollingMemoryStore(max_messages=10),
         audit_sinks=[sink],
+        logger=logger,
     )
 
 

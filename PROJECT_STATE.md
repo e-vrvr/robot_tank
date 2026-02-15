@@ -8,11 +8,11 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0045` Ollama verification snapshot.
+- `T0060` Flow integration tests for named robot commands.
 
 ## Next Selected Task
-- `T0046` Freenove placeholder architecture spec
-- Why next: it is the lowest-id runnable unfinished task after adding Freenove Tank placeholder integration backlog.
+- None. All tasks in `tasks.yaml` are currently marked finished.
+- Why next: no unfinished runnable tasks remain.
 
 ## What Works
 - Core package scaffold and import smoke test.
@@ -44,11 +44,27 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
   - `python3 -m pytest -q` (failed: pytest missing)
   - `python3 -m compileall -q src tests` (passed)
   - `PYTHONPATH=src python3 -m robot_brain.cli` with `/quit` input (passed)
+- Added `docs/FREENOVE_PLACEHOLDER.md` with placeholder control flow, logging checkpoints, and teachable robot-name plan.
+- Added Freenove placeholder config keys and validation (`RB_FREENOVE_*`, hardware TOML block) plus parsing tests.
+- Added Freenove mapping module translating validated commands into placeholder motor/turn/pause/say operations with tests.
+- Added `FreenovePlaceholderExecutor` that logs arrived parsed commands and planned operations without hardware writes.
+- Added executor tests for supported command mapping coverage, dry-run/non-dry behavior, and structured event logging.
+- Bootstrap now selects `MockExecutor` or `FreenovePlaceholderExecutor` based on runtime config.
+- CLI now supports `/hardware-status` with executor/profile/dry-run output and tests.
+- Decision records now include `hardware_target` metadata and `mapped_action_summary` for executed actions.
+- Command-generation prompt now includes Freenove-specific safe defaults for speed and turn-angle guidance.
+- Added Freenove runbooks for laptop and Raspberry Pi 5 placeholder usage, with verification checklist.
+- Added persistent robot identity store with default-name fallback and name update persistence tests.
+- CLI now supports `/robot-name` and `/set-robot-name <name>` with structured meta-event logging.
+- Wake phrase parsing (`hey <robot_name>, ...`) now preprocesses text before intent handling.
+- Structured logging now includes raw input, wake phrase parsing, command validation, parsed command list, and execution summary events.
+- Added integration test for `Hey <robot_name> ... move/turn` flow covering JSON commands, validation, and debug logs.
 
 ## Known Issues / Open Questions
 - `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.
 - `PyYAML` is not installed; `tasks.yaml` is currently maintained directly as text.
 - Freenove Tank hardware specifics (exact GPIO/PWM mapping per board revision) still need to be captured before real hardware executor work.
+- Added backlog for named wake phrase flow and incoming-command step logging (`T0056`..`T0060`).
 
 ## Run Commands
 - Create virtual env: `python3 -m venv .venv`

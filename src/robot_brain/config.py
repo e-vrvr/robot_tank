@@ -23,6 +23,10 @@ class RuntimeConfig:
     openai_base_url: str = "https://api.openai.com"
     openai_model: str = "gpt-4o-mini"
     openai_api_key: str | None = None
+    freenove_placeholder_enabled: bool = False
+    freenove_pin_profile: str = "freenove_tank_default"
+    freenove_pwm_min: float = 0.2
+    freenove_pwm_max: float = 0.8
 
 
 def load_runtime_config(
@@ -36,6 +40,7 @@ def load_runtime_config(
     env_from_file = load_env_file(env_path)
     _apply_env(config, env_from_file)
     _apply_env(config, dict(os.environ))
+    _validate(config)
     return config
 
 
@@ -67,6 +72,7 @@ def _apply_toml(config: RuntimeConfig, payload: dict[str, Any]) -> None:
     app = payload.get("app", {})
     provider = payload.get("provider", {})
     audit = payload.get("audit", {})
+    hardware = payload.get("hardware", {})
 
     if "dry_run_default" in app:
         config.dry_run_default = bool(app["dry_run_default"])
@@ -92,6 +98,15 @@ def _apply_toml(config: RuntimeConfig, payload: dict[str, Any]) -> None:
         config.audit_sqlite_enabled = bool(audit["sqlite_enabled"])
     if "sqlite_path" in audit:
         config.audit_sqlite_path = str(audit["sqlite_path"])
+
+    if "freenove_placeholder_enabled" in hardware:
+        config.freenove_placeholder_enabled = bool(hardware["freenove_placeholder_enabled"])
+    if "freenove_pin_profile" in hardware:
+        config.freenove_pin_profile = str(hardware["freenove_pin_profile"])
+    if "freenove_pwm_min" in hardware:
+        config.freenove_pwm_min = float(hardware["freenove_pwm_min"])
+    if "freenove_pwm_max" in hardware:
+        config.freenove_pwm_max = float(hardware["freenove_pwm_max"])
 
 
 def _apply_env(config: RuntimeConfig, env: dict[str, str]) -> None:
@@ -121,6 +136,16 @@ def _apply_env(config: RuntimeConfig, env: dict[str, str]) -> None:
         config.ollama_base_url = env["OLLAMA_BASE_URL"].strip()
     if "OLLAMA_MODEL" in env:
         config.ollama_model = env["OLLAMA_MODEL"].strip()
+    if "RB_FREENOVE_ENABLED" in env:
+        config.freenove_placeholder_enabled = _to_bool(
+            env["RB_FREENOVE_ENABLED"], fallback=False
+        )
+    if "RB_FREENOVE_PIN_PROFILE" in env:
+        config.freenove_pin_profile = env["RB_FREENOVE_PIN_PROFILE"].strip()
+    if "RB_FREENOVE_PWM_MIN" in env:
+        config.freenove_pwm_min = float(env["RB_FREENOVE_PWM_MIN"])
+    if "RB_FREENOVE_PWM_MAX" in env:
+        config.freenove_pwm_max = float(env["RB_FREENOVE_PWM_MAX"])
 
 
 def _to_bool(value: str, *, fallback: bool) -> bool:
@@ -130,3 +155,12 @@ def _to_bool(value: str, *, fallback: bool) -> bool:
     if value in {"0", "false", "no", "off"}:
         return False
     return fallback
+
+
+def _validate(config: RuntimeConfig) -> None:
+    if not (0 <= config.freenove_pwm_min <= 1):
+        raise ValueError("freenove_pwm_min must be within [0, 1].")
+    if not (0 <= config.freenove_pwm_max <= 1):
+        raise ValueError("freenove_pwm_max must be within [0, 1].")
+    if config.freenove_pwm_min > config.freenove_pwm_max:
+        raise ValueError("freenove_pwm_min must be <= freenove_pwm_max.")

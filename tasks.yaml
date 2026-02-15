@@ -227,49 +227,74 @@
   taskName: "Freenove placeholder architecture spec"
   description: "Define Freenove Tank Raspberry Pi placeholder architecture, capabilities, and safety boundaries in docs."
   dependencies: ["T0045"]
-  finished: false
+  finished: true
 - id: "T0047"
   taskName: "Freenove config schema"
   description: "Add runtime config keys for Freenove placeholder mode (pin profile, pwm limits, enable flag) with parsing tests."
   dependencies: ["T0046"]
-  finished: false
+  finished: true
 - id: "T0048"
   taskName: "Freenove command mapping layer"
   description: "Create a mapping module from validated JSON commands to Freenove motor/servo placeholder operations."
   dependencies: ["T0046"]
-  finished: false
+  finished: true
 - id: "T0049"
   taskName: "Freenove placeholder executor"
-  description: "Implement `FreenovePlaceholderExecutor` that logs intended GPIO/PWM actions without hardware writes."
+  description: "Implement `FreenovePlaceholderExecutor` that logs incoming parsed commands and intended GPIO/PWM actions without hardware writes."
   dependencies: ["T0047", "T0048"]
-  finished: false
+  finished: true
 - id: "T0050"
   taskName: "Placeholder executor tests"
   description: "Add tests for MOVE/TURN/STOP/WAIT/SAY translation and dry-run safety behavior in Freenove executor."
   dependencies: ["T0049"]
-  finished: false
+  finished: true
 - id: "T0051"
   taskName: "Bootstrap executor selection"
   description: "Wire runtime selection between mock executor and Freenove placeholder executor with tests."
   dependencies: ["T0049"]
-  finished: false
+  finished: true
 - id: "T0052"
   taskName: "Hardware status CLI command"
   description: "Add `/hardware-status` CLI command showing active executor, profile, and dry-run state."
   dependencies: ["T0051"]
-  finished: false
+  finished: true
 - id: "T0053"
   taskName: "Decision record hardware fields"
   description: "Extend decision/audit payload with hardware target metadata and mapped action summaries."
   dependencies: ["T0051"]
-  finished: false
+  finished: true
 - id: "T0054"
   taskName: "Freenove prompt update"
   description: "Update command-generation prompt guidance for Freenove-specific constraints and safe speed/angle defaults."
   dependencies: ["T0048"]
-  finished: false
+  finished: true
 - id: "T0055"
   taskName: "Freenove placeholder docs and runbook"
   description: "Document Freenove placeholder setup for Raspberry Pi 5 and local laptop simulation workflow."
   dependencies: ["T0052", "T0053", "T0054"]
-  finished: false
+  finished: true
+- id: "T0056"
+  taskName: "Robot identity config store"
+  description: "Add persistent robot identity config (default name + runtime update support) with tests."
+  dependencies: ["T0033"]
+  finished: true
+- id: "T0057"
+  taskName: "Teach robot name CLI commands"
+  description: "Add `/set-robot-name <name>` and `/robot-name` CLI commands with audit logging and tests."
+  dependencies: ["T0035", "T0056"]
+  finished: true
+- id: "T0058"
+  taskName: "Wake phrase parser"
+  description: "Implement parser for wake phrase pattern `hey <robot_name>, ...` before intent handling, with tests."
+  dependencies: ["T0056", "T0031"]
+  finished: true
+- id: "T0059"
+  taskName: "Incoming command ingress logging"
+  description: "Add structured logs for raw input, wake phrase extraction, parsed command list, validation result, and execution summary."
+  dependencies: ["T0034", "T0058", "T0049"]
+  finished: true
+- id: "T0060"
+  taskName: "Flow integration tests for named robot commands"
+  description: "Test end-to-end text flow: `Hey <name> ... move/turn` -> response, strict JSON commands, validation, and step logging."
+  dependencies: ["T0057", "T0058", "T0059"]
+  finished: true
