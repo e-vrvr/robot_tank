@@ -1,0 +1,81 @@
+# PROJECT_STATE
+
+## Current Goal (MVP)
+Deliver a local terminal Robot Brain that supports smalltalk and robot-action requests, validates strict JSON commands before mock execution, and persists auditable decision records for each turn.
+
+## Task Tracking Source
+- Source of truth: `tasks.yaml`
+- Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
+
+## Last Completed Task
+- `T0045` Ollama verification snapshot.
+
+## Next Selected Task
+- `T0046` Freenove placeholder architecture spec
+- Why next: it is the lowest-id runnable unfinished task after adding Freenove Tank placeholder integration backlog.
+
+## What Works
+- Core package scaffold and import smoke test.
+- Strict command schema parser/validator with tests.
+- Prompt parser and reloadable prompt registry with tests.
+- Protocol-based interfaces for adapters/providers/executor/memory/audit.
+- Rolling memory store and mock executor with tests.
+- JSONL and SQLite audit sinks with tests.
+- Local rule-based provider and OpenAI-compatible provider skeleton with tests.
+- Intent classifier, command generation (+ retry), and smalltalk services with tests.
+- Engine orchestration for one-turn flow with tests for smalltalk, action execution, and invalid-command refusal.
+- Default prompt set now exists in `prompts/` with required IDs and registry test coverage.
+- Runtime config loader implemented for `.env` + `config/runtime.toml` with precedence and tests.
+- Structured JSON logging implemented with `session_id` and `turn_id` correlation fields.
+- CLI loop implemented with `/help`, `/reload-prompts`, `/quit`, turn IDs, and action echo output.
+- Provider selection now switches between local and OpenAI-compatible implementations via runtime config.
+- README now documents architecture, code organization, public interfaces, runbook, and Mermaid flow.
+- Dedicated architecture doc added at `docs/ARCHITECTURE.md` with module map and Mermaid component diagram.
+- Added `.env.example`, `config/runtime.toml`, and `Makefile` run/test/compile targets.
+- Final verification commands executed:
+  - `python3 -m pytest -q` (failed: pytest missing)
+  - `make compile` (passed)
+  - `PYTHONPATH=src python3 -m robot_brain.cli` with `/quit` input (passed)
+- Added native Ollama provider at `src/robot_brain/providers/ollama.py` using `/api/chat`.
+- Added provider tests for payload JSON mode, token usage parsing, and connection/content failures.
+- Config and bootstrap now support `provider_kind=ollama` with `OLLAMA_BASE_URL` and `OLLAMA_MODEL`.
+- README, architecture docs, `.env.example`, and default runtime config now target Ollama-first usage.
+- Ollama integration verification commands executed:
+  - `python3 -m pytest -q` (failed: pytest missing)
+  - `python3 -m compileall -q src tests` (passed)
+  - `PYTHONPATH=src python3 -m robot_brain.cli` with `/quit` input (passed)
+
+## Known Issues / Open Questions
+- `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.
+- `PyYAML` is not installed; `tasks.yaml` is currently maintained directly as text.
+- Freenove Tank hardware specifics (exact GPIO/PWM mapping per board revision) still need to be captured before real hardware executor work.
+
+## Run Commands
+- Create virtual env: `python3 -m venv .venv`
+- Activate: `. .venv/bin/activate`
+- Run tests (when pytest is available): `python -m pytest -q`
+- Syntax check: `python3 -m compileall -q src tests`
+- Run CLI without install: `PYTHONPATH=src python3 -m robot_brain.cli`
+- Run CLI with explicit Ollama model override:
+  - `OLLAMA_MODEL=llama3.1:8b PYTHONPATH=src python3 -m robot_brain.cli`
+- Run CLI (once wired): `python -m robot_brain.cli`
+
+## Failure Snapshot
+- What failed:
+  - `pytest -q` -> `zsh:1: command not found: pytest`
+  - `python3 -m pytest -q` -> `No module named pytest`
+  - `python3 -m venv .venv && ... pip install pytest` -> package index unreachable
+  - `python3 - <<'PY' import yaml ...` -> `No module named 'yaml'`
+  - `python3 -m robot_brain.cli` -> `ModuleNotFoundError: No module named 'robot_brain'` when package not installed/PYTHONPATH unset
+- Exact error output:
+  - `ERROR: Could not find a version that satisfies the requirement pytest (from versions: none)`
+  - `ERROR: No matching distribution found for pytest`
+  - `ModuleNotFoundError: No module named 'yaml'`
+  - `ModuleNotFoundError: No module named 'robot_brain'`
+- Suspected causes:
+  - Environment has no preinstalled `pytest`/`PyYAML`.
+  - Outbound network access to package index is unavailable.
+  - Running module directly requires install (`pip install -e .`) or `PYTHONPATH=src`.
+- Immediate next debugging steps (tiny):
+  - Continue implementing tasks with pytest tests committed.
+  - Keep test/run commands documented for execution when dependencies are available.

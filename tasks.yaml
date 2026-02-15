@@ -1,0 +1,275 @@
+- id: "T0001"
+  taskName: "Scaffold project"
+  description: "Create package skeleton, pyproject, and initial CLI smoke coverage."
+  dependencies: []
+  finished: true
+- id: "T0002"
+  taskName: "Domain models"
+  description: "Define shared dataclasses/enums for intents, turns, usage, and execution outcomes."
+  dependencies: ["T0001"]
+  finished: true
+- id: "T0003"
+  taskName: "Command schema validator"
+  description: "Implement strict V1 validator for MOVE/TURN/STOP/SAY/WAIT command payloads."
+  dependencies: ["T0002"]
+  finished: true
+- id: "T0004"
+  taskName: "Command schema tests"
+  description: "Add tests for valid payloads, invalid payloads, and JSON parse failures."
+  dependencies: ["T0003"]
+  finished: true
+- id: "T0005"
+  taskName: "Prompt parser"
+  description: "Parse prompt markdown front matter (id/version) and compute content hash."
+  dependencies: ["T0001"]
+  finished: true
+- id: "T0006"
+  taskName: "Prompt parser tests"
+  description: "Test prompt parsing success paths and malformed header failures."
+  dependencies: ["T0005"]
+  finished: true
+- id: "T0007"
+  taskName: "Prompt registry"
+  description: "Implement reloadable prompt registry for loading and retrieving prompt templates."
+  dependencies: ["T0005"]
+  finished: true
+- id: "T0008"
+  taskName: "Prompt registry tests"
+  description: "Verify prompt registry load/get behavior and error handling."
+  dependencies: ["T0007"]
+  finished: true
+- id: "T0009"
+  taskName: "Core interfaces"
+  description: "Define protocols for adapters, providers, memory, executor, and audit sinks."
+  dependencies: ["T0002"]
+  finished: true
+- id: "T0010"
+  taskName: "Interface contract tests"
+  description: "Add runtime protocol conformance tests with dummy implementations."
+  dependencies: ["T0009"]
+  finished: true
+- id: "T0011"
+  taskName: "Rolling memory store"
+  description: "Implement bounded rolling conversation memory with role/content records."
+  dependencies: ["T0009"]
+  finished: true
+- id: "T0012"
+  taskName: "Memory tests"
+  description: "Test memory truncation behavior and invalid configuration handling."
+  dependencies: ["T0011"]
+  finished: true
+- id: "T0013"
+  taskName: "Decision record and JSONL sink"
+  description: "Implement decision record model and JSONL audit sink writer."
+  dependencies: ["T0002", "T0009"]
+  finished: true
+- id: "T0014"
+  taskName: "JSONL audit tests"
+  description: "Verify decision record serialization and JSONL append behavior."
+  dependencies: ["T0013"]
+  finished: true
+- id: "T0015"
+  taskName: "SQLite audit sink"
+  description: "Implement optional SQLite sink for persisted decision records."
+  dependencies: ["T0013"]
+  finished: true
+- id: "T0016"
+  taskName: "SQLite audit tests"
+  description: "Verify SQLite schema creation and record insertion behavior."
+  dependencies: ["T0015"]
+  finished: true
+- id: "T0017"
+  taskName: "Text adapters"
+  description: "Implement terminal text input and output adapters."
+  dependencies: ["T0009"]
+  finished: true
+- id: "T0018"
+  taskName: "Text adapter tests"
+  description: "Test terminal adapters for input normalization and output writing."
+  dependencies: ["T0017"]
+  finished: true
+- id: "T0019"
+  taskName: "Mock executor"
+  description: "Implement mock command executor supporting dry-run and simulated execution."
+  dependencies: ["T0009", "T0002"]
+  finished: true
+- id: "T0020"
+  taskName: "Mock executor tests"
+  description: "Test dry-run and simulated statuses for mock execution steps."
+  dependencies: ["T0019"]
+  finished: true
+- id: "T0021"
+  taskName: "Local rule-based provider"
+  description: "Implement offline local provider for intent classification and command JSON generation."
+  dependencies: ["T0009", "T0003"]
+  finished: true
+- id: "T0022"
+  taskName: "Local provider tests"
+  description: "Verify local provider intent and command generation outputs."
+  dependencies: ["T0021"]
+  finished: true
+- id: "T0023"
+  taskName: "OpenAI-compatible provider skeleton"
+  description: "Implement swappable OpenAI-compatible provider adapter with usage extraction."
+  dependencies: ["T0009"]
+  finished: true
+- id: "T0024"
+  taskName: "OpenAI provider tests"
+  description: "Add unit tests for API-key guard and response content extraction."
+  dependencies: ["T0023"]
+  finished: true
+- id: "T0025"
+  taskName: "Intent classifier service"
+  description: "Implement classification service driven by prompt registry and provider."
+  dependencies: ["T0007", "T0021"]
+  finished: true
+- id: "T0026"
+  taskName: "Classifier tests"
+  description: "Test classifier service integration with loaded intent prompt."
+  dependencies: ["T0025"]
+  finished: true
+- id: "T0027"
+  taskName: "Command generation service"
+  description: "Implement command generation service with strict JSON parsing and schema validation."
+  dependencies: ["T0003", "T0007", "T0021"]
+  finished: true
+- id: "T0028"
+  taskName: "Command generation retry tests"
+  description: "Test normal generation path and invalid-JSON retry behavior."
+  dependencies: ["T0027"]
+  finished: true
+- id: "T0029"
+  taskName: "Smalltalk service"
+  description: "Implement smalltalk response service via prompt registry and provider."
+  dependencies: ["T0007", "T0021"]
+  finished: true
+- id: "T0030"
+  taskName: "Smalltalk service tests"
+  description: "Test smalltalk response generation with local provider."
+  dependencies: ["T0029"]
+  finished: true
+- id: "T0031"
+  taskName: "Engine orchestration"
+  description: "Implement and test turn orchestration: classify, decide, validate, execute, audit."
+  dependencies: ["T0011", "T0013", "T0019", "T0025", "T0027", "T0029"]
+  finished: true
+- id: "T0032"
+  taskName: "Default prompt set"
+  description: "Create default prompts under prompts/ and tests verifying required prompt IDs exist."
+  dependencies: ["T0007"]
+  finished: true
+- id: "T0033"
+  taskName: "Runtime config loading"
+  description: "Implement `.env` + `config/runtime.toml` configuration loader with tests."
+  dependencies: ["T0001", "T0009"]
+  finished: true
+- id: "T0034"
+  taskName: "Structured logging"
+  description: "Add structured JSON logger with session and turn correlation IDs plus tests."
+  dependencies: ["T0031"]
+  finished: true
+- id: "T0035"
+  taskName: "CLI loop and slash commands"
+  description: "Implement CLI loop with `/reload-prompts`, `/help`, `/quit` and dry-run behavior tests."
+  dependencies: ["T0017", "T0031", "T0032", "T0033"]
+  finished: true
+- id: "T0036"
+  taskName: "Provider bootstrap selection"
+  description: "Wire provider selection (local vs openai-compatible) from runtime config with tests."
+  dependencies: ["T0023", "T0033"]
+  finished: true
+- id: "T0037"
+  taskName: "README and examples sync"
+  description: "Document architecture, command flow, public interfaces, and include a Mermaid diagram in README/docs."
+  dependencies: ["T0035", "T0036"]
+  finished: true
+- id: "T0038"
+  taskName: "Architecture documentation"
+  description: "Add dedicated architecture doc with module descriptions, extension points, and Mermaid system diagram."
+  dependencies: ["T0031", "T0035"]
+  finished: true
+- id: "T0039"
+  taskName: "Env example and make targets"
+  description: "Add `.env.example`, sample runtime config, and Makefile commands for run/test."
+  dependencies: ["T0037", "T0038"]
+  finished: true
+- id: "T0040"
+  taskName: "Final verification snapshot"
+  description: "Attempt test run, capture command outputs/status, and finalize PROJECT_STATE snapshot."
+  dependencies: ["T0039"]
+  finished: true
+- id: "T0041"
+  taskName: "Ollama provider implementation"
+  description: "Add a native Ollama provider using `/api/chat` with JSON-mode for structured prompts."
+  dependencies: ["T0009", "T0002"]
+  finished: true
+- id: "T0042"
+  taskName: "Ollama provider tests"
+  description: "Add unit tests for Ollama payload construction, parsing, and error handling."
+  dependencies: ["T0041"]
+  finished: true
+- id: "T0043"
+  taskName: "Bootstrap/config wiring for Ollama"
+  description: "Add runtime config keys and provider selection for `provider_kind=ollama` with tests."
+  dependencies: ["T0033", "T0036", "T0041"]
+  finished: true
+- id: "T0044"
+  taskName: "Ollama documentation and defaults"
+  description: "Update README, architecture docs, and example config/env to run with Ollama locally."
+  dependencies: ["T0043"]
+  finished: true
+- id: "T0045"
+  taskName: "Ollama verification snapshot"
+  description: "Run syntax checks and capture local Ollama run instructions in PROJECT_STATE snapshot."
+  dependencies: ["T0044"]
+  finished: true
+- id: "T0046"
+  taskName: "Freenove placeholder architecture spec"
+  description: "Define Freenove Tank Raspberry Pi placeholder architecture, capabilities, and safety boundaries in docs."
+  dependencies: ["T0045"]
+  finished: false
+- id: "T0047"
+  taskName: "Freenove config schema"
+  description: "Add runtime config keys for Freenove placeholder mode (pin profile, pwm limits, enable flag) with parsing tests."
+  dependencies: ["T0046"]
+  finished: false
+- id: "T0048"
+  taskName: "Freenove command mapping layer"
+  description: "Create a mapping module from validated JSON commands to Freenove motor/servo placeholder operations."
+  dependencies: ["T0046"]
+  finished: false
+- id: "T0049"
+  taskName: "Freenove placeholder executor"
+  description: "Implement `FreenovePlaceholderExecutor` that logs intended GPIO/PWM actions without hardware writes."
+  dependencies: ["T0047", "T0048"]
+  finished: false
+- id: "T0050"
+  taskName: "Placeholder executor tests"
+  description: "Add tests for MOVE/TURN/STOP/WAIT/SAY translation and dry-run safety behavior in Freenove executor."
+  dependencies: ["T0049"]
+  finished: false
+- id: "T0051"
+  taskName: "Bootstrap executor selection"
+  description: "Wire runtime selection between mock executor and Freenove placeholder executor with tests."
+  dependencies: ["T0049"]
+  finished: false
+- id: "T0052"
+  taskName: "Hardware status CLI command"
+  description: "Add `/hardware-status` CLI command showing active executor, profile, and dry-run state."
+  dependencies: ["T0051"]
+  finished: false
+- id: "T0053"
+  taskName: "Decision record hardware fields"
+  description: "Extend decision/audit payload with hardware target metadata and mapped action summaries."
+  dependencies: ["T0051"]
+  finished: false
+- id: "T0054"
+  taskName: "Freenove prompt update"
+  description: "Update command-generation prompt guidance for Freenove-specific constraints and safe speed/angle defaults."
+  dependencies: ["T0048"]
+  finished: false
+- id: "T0055"
+  taskName: "Freenove placeholder docs and runbook"
+  description: "Document Freenove placeholder setup for Raspberry Pi 5 and local laptop simulation workflow."
+  dependencies: ["T0052", "T0053", "T0054"]
+  finished: false

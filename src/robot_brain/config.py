@@ -1,0 +1,132 @@
+"""Runtime configuration loading from TOML and .env."""
+
+from __future__ import annotations
+
+import os
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+
+@dataclass(slots=True)
+class RuntimeConfig:
+    provider_kind: str = "ollama"
+    dry_run_default: bool = True
+    max_history_messages: int = 12
+    temperature: float = 0.0
+    audit_jsonl_path: str = "logs/decisions.jsonl"
+    audit_sqlite_enabled: bool = False
+    audit_sqlite_path: str = "logs/audit.db"
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen2.5:7b"
+    openai_base_url: str = "https://api.openai.com"
+    openai_model: str = "gpt-4o-mini"
+    openai_api_key: str | None = None
+
+
+def load_runtime_config(
+    *, config_path: str | Path = "config/runtime.toml", env_path: str | Path = ".env"
+) -> RuntimeConfig:
+    config = RuntimeConfig()
+
+    toml_payload = _load_toml_if_exists(config_path)
+    _apply_toml(config, toml_payload)
+
+    env_from_file = load_env_file(env_path)
+    _apply_env(config, env_from_file)
+    _apply_env(config, dict(os.environ))
+    return config
+
+
+def load_env_file(path: str | Path) -> dict[str, str]:
+    file_path = Path(path)
+    if not file_path.exists():
+        return {}
+
+    values: dict[str, str] = {}
+    for raw in file_path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        values[key.strip()] = value.strip().strip('"').strip("'")
+    return values
+
+
+def _load_toml_if_exists(path: str | Path) -> dict[str, Any]:
+    file_path = Path(path)
+    if not file_path.exists():
+        return {}
+    return tomllib.loads(file_path.read_text(encoding="utf-8"))
+
+
+def _apply_toml(config: RuntimeConfig, payload: dict[str, Any]) -> None:
+    app = payload.get("app", {})
+    provider = payload.get("provider", {})
+    audit = payload.get("audit", {})
+
+    if "dry_run_default" in app:
+        config.dry_run_default = bool(app["dry_run_default"])
+    if "max_history_messages" in app:
+        config.max_history_messages = int(app["max_history_messages"])
+    if "temperature" in app:
+        config.temperature = float(app["temperature"])
+
+    if "kind" in provider:
+        config.provider_kind = str(provider["kind"])
+    if "openai_base_url" in provider:
+        config.openai_base_url = str(provider["openai_base_url"])
+    if "openai_model" in provider:
+        config.openai_model = str(provider["openai_model"])
+    if "ollama_base_url" in provider:
+        config.ollama_base_url = str(provider["ollama_base_url"])
+    if "ollama_model" in provider:
+        config.ollama_model = str(provider["ollama_model"])
+
+    if "jsonl_path" in audit:
+        config.audit_jsonl_path = str(audit["jsonl_path"])
+    if "sqlite_enabled" in audit:
+        config.audit_sqlite_enabled = bool(audit["sqlite_enabled"])
+    if "sqlite_path" in audit:
+        config.audit_sqlite_path = str(audit["sqlite_path"])
+
+
+def _apply_env(config: RuntimeConfig, env: dict[str, str]) -> None:
+    if "RB_PROVIDER_KIND" in env:
+        config.provider_kind = env["RB_PROVIDER_KIND"].strip()
+    if "RB_DRY_RUN_DEFAULT" in env:
+        config.dry_run_default = _to_bool(env["RB_DRY_RUN_DEFAULT"], fallback=True)
+    if "RB_MAX_HISTORY_MESSAGES" in env:
+        config.max_history_messages = int(env["RB_MAX_HISTORY_MESSAGES"])
+    if "RB_TEMPERATURE" in env:
+        config.temperature = float(env["RB_TEMPERATURE"])
+    if "RB_AUDIT_JSONL_PATH" in env:
+        config.audit_jsonl_path = env["RB_AUDIT_JSONL_PATH"].strip()
+    if "RB_AUDIT_SQLITE_ENABLED" in env:
+        config.audit_sqlite_enabled = _to_bool(
+            env["RB_AUDIT_SQLITE_ENABLED"], fallback=False
+        )
+    if "RB_AUDIT_SQLITE_PATH" in env:
+        config.audit_sqlite_path = env["RB_AUDIT_SQLITE_PATH"].strip()
+    if "OPENAI_BASE_URL" in env:
+        config.openai_base_url = env["OPENAI_BASE_URL"].strip()
+    if "OPENAI_MODEL" in env:
+        config.openai_model = env["OPENAI_MODEL"].strip()
+    if "OPENAI_API_KEY" in env:
+        config.openai_api_key = env["OPENAI_API_KEY"].strip()
+    if "OLLAMA_BASE_URL" in env:
+        config.ollama_base_url = env["OLLAMA_BASE_URL"].strip()
+    if "OLLAMA_MODEL" in env:
+        config.ollama_model = env["OLLAMA_MODEL"].strip()
+
+
+def _to_bool(value: str, *, fallback: bool) -> bool:
+    value = value.strip().lower()
+    if value in {"1", "true", "yes", "on"}:
+        return True
+    if value in {"0", "false", "no", "off"}:
+        return False
+    return fallback

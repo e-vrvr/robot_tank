@@ -1,0 +1,68 @@
+from pathlib import Path
+
+from robot_brain.models import LLMResponse
+from robot_brain.prompt_registry import PromptRegistry
+from robot_brain.providers.local_rule_based import LocalRuleBasedProvider
+from robot_brain.services.command_generation import CommandGenerationService
+
+
+def test_command_generation_service_valid_from_local_provider(tmp_path: Path) -> None:
+    _write_prompts(tmp_path)
+    registry = PromptRegistry(tmp_path)
+    registry.load()
+    service = CommandGenerationService(
+        provider=LocalRuleBasedProvider(),
+        prompt_registry=registry,
+        max_retries=1,
+    )
+    result = service.generate("move forward 30cm", [])
+    assert result.validation.is_valid is True
+    assert result.payload is not None
+    assert result.payload["commands"][0]["cmd"] == "MOVE"
+    assert result.retries_used == 0
+
+
+def test_command_generation_retries_on_invalid_json(tmp_path: Path) -> None:
+    _write_prompts(tmp_path)
+    registry = PromptRegistry(tmp_path)
+    registry.load()
+
+    provider = _SequenceProvider(
+        responses=[
+            "not-json",
+            '{"type":"COMMAND_LIST","commands":[{"cmd":"STOP"}],"assistant_message":"ok"}',
+        ]
+    )
+    service = CommandGenerationService(
+        provider=provider,
+        prompt_registry=registry,
+        max_retries=1,
+    )
+    result = service.generate("stop", [])
+    assert result.validation.is_valid is True
+    assert result.retries_used == 1
+    assert result.payload is not None
+    assert result.payload["commands"][0]["cmd"] == "STOP"
+
+
+class _SequenceProvider:
+    def __init__(self, responses: list[str]) -> None:
+        self._responses = responses
+        self._idx = 0
+
+    def complete(self, *, prompt: str, user_input: str, context, temperature: float):
+        _ = (prompt, user_input, context, temperature)
+        text = self._responses[self._idx]
+        self._idx = min(self._idx + 1, len(self._responses) - 1)
+        return LLMResponse(text=text, model="sequence-test")
+
+
+def _write_prompts(tmp_path: Path) -> None:
+    (tmp_path / "command_generation.md").write_text(
+        "---\nid: command_generation\nversion: v1\n---\nCOMMAND_GENERATION\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "fix_invalid_json.md").write_text(
+        "---\nid: fix_invalid_json\nversion: v1\n---\nFIX_INVALID_JSON\n",
+        encoding="utf-8",
+    )

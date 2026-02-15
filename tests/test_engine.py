@@ -1,0 +1,151 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from robot_brain.engine import RobotBrainEngine
+from robot_brain.executors.mock import MockExecutor
+from robot_brain.memory import RollingMemoryStore
+from robot_brain.models import IntentType
+from robot_brain.models import LLMResponse
+from robot_brain.models import TurnContext
+from robot_brain.prompt_registry import PromptRegistry
+from robot_brain.providers.local_rule_based import LocalRuleBasedProvider
+from robot_brain.services.classifier import IntentClassifierService
+from robot_brain.services.command_generation import CommandGenerationService
+from robot_brain.services.smalltalk import SmalltalkService
+
+
+def test_engine_smalltalk_path_writes_audit(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = LocalRuleBasedProvider()
+    sink = _InMemoryAuditSink()
+    engine = _build_engine(provider=provider, registry=registry, sink=sink)
+
+    result = engine.handle_turn(
+        TurnContext(session_id="s1", turn_id="t1", user_input="tell me a joke"), dry_run=True
+    )
+
+    assert result.intent == IntentType.SMALLTALK
+    assert result.command_payload is None
+    assert sink.records[0]["final_decision"] == "SMALLTALK_RESPONSE"
+    assert sink.records[0]["classification_result"] == "SMALLTALK"
+
+
+def test_engine_action_path_executes_dry_run(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = LocalRuleBasedProvider()
+    sink = _InMemoryAuditSink()
+    engine = _build_engine(provider=provider, registry=registry, sink=sink)
+
+    result = engine.handle_turn(
+        TurnContext(session_id="s1", turn_id="t2", user_input="move forward 30cm"), dry_run=True
+    )
+
+    assert result.intent == IntentType.ROBOT_ACTION
+    assert result.command_payload is not None
+    assert result.command_payload["commands"][0]["cmd"] == "MOVE"
+    assert result.execution_outcome is not None
+    assert result.execution_outcome["steps"][0]["status"] == "DRY_RUN"
+    assert sink.records[0]["final_decision"] == "EXECUTE_COMMANDS"
+
+
+def test_engine_refuses_when_commands_stay_invalid(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = _BrokenCommandProvider()
+    sink = _InMemoryAuditSink()
+    engine = _build_engine(provider=provider, registry=registry, sink=sink)
+
+    result = engine.handle_turn(
+        TurnContext(session_id="s1", turn_id="t3", user_input="move forward 30cm"), dry_run=True
+    )
+
+    assert result.intent == IntentType.ROBOT_ACTION
+    assert result.command_payload is None
+    assert result.execution_outcome is None
+    assert "executed nothing" in result.assistant_message
+    assert sink.records[0]["final_decision"] == "REFUSE_INVALID_COMMANDS"
+    assert sink.records[0]["validation_outcome"]["is_valid"] is False
+
+
+def _build_engine(provider, registry: PromptRegistry, sink) -> RobotBrainEngine:
+    classifier = IntentClassifierService(provider=provider, prompt_registry=registry)
+    generator = CommandGenerationService(
+        provider=provider,
+        prompt_registry=registry,
+        max_retries=1,
+    )
+    smalltalk = SmalltalkService(provider=provider, prompt_registry=registry)
+    return RobotBrainEngine(
+        classifier=classifier,
+        command_generator=generator,
+        smalltalk=smalltalk,
+        executor=MockExecutor(),
+        memory=RollingMemoryStore(max_messages=10),
+        audit_sinks=[sink],
+    )
+
+
+def _build_prompt_registry(tmp_path: Path) -> PromptRegistry:
+    prompts = {
+        "intent_classification.md": (
+            "---\n"
+            "id: intent_classification\n"
+            "version: v1\n"
+            "---\n"
+            "INTENT_CLASSIFICATION\n"
+        ),
+        "command_generation.md": (
+            "---\n"
+            "id: command_generation\n"
+            "version: v1\n"
+            "---\n"
+            "COMMAND_GENERATION\n"
+        ),
+        "fix_invalid_json.md": (
+            "---\n"
+            "id: fix_invalid_json\n"
+            "version: v1\n"
+            "---\n"
+            "FIX_INVALID_JSON\n"
+        ),
+        "smalltalk_response.md": (
+            "---\n"
+            "id: smalltalk_response\n"
+            "version: v1\n"
+            "---\n"
+            "SMALLTALK\n"
+        ),
+    }
+    for name, text in prompts.items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    registry = PromptRegistry(tmp_path)
+    registry.load()
+    return registry
+
+
+class _InMemoryAuditSink:
+    def __init__(self) -> None:
+        self.records: list[dict[str, object]] = []
+
+    def write(self, record: dict[str, object]) -> None:
+        self.records.append(record)
+
+
+class _BrokenCommandProvider:
+    def complete(self, *, prompt: str, user_input: str, context, temperature: float):
+        _ = (user_input, context, temperature)
+        prompt_upper = prompt.upper()
+        if "INTENT_CLASSIFICATION" in prompt_upper:
+            return LLMResponse(
+                text=json.dumps(
+                    {
+                        "intent": "ROBOT_ACTION",
+                        "reasoning_summary": "Movement command requested.",
+                    }
+                ),
+                model="broken-provider",
+            )
+        if "COMMAND_GENERATION" in prompt_upper or "FIX_INVALID_JSON" in prompt_upper:
+            return LLMResponse(text="INVALID", model="broken-provider")
+        return LLMResponse(text="Hello", model="broken-provider")

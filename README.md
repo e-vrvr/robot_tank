@@ -1,0 +1,183 @@
+# Robot Brain (Local MVP)
+
+Terminal-first Robot Brain for laptop development now, with clean extension points for Raspberry Pi 5 hardware control later.
+
+## What It Does
+- Accepts terminal input for smalltalk and robot actions.
+- Routes every turn through intent classification.
+- Generates strict robot command JSON for action turns.
+- Validates command JSON before execution.
+- Retries once with a fix prompt when JSON is invalid.
+- Executes via mock executor (dry-run by default).
+- Writes auditable decision records to JSONL (and optional SQLite).
+- Supports prompt reload at runtime with `/reload-prompts`.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    U[User Terminal Input] --> CLI[RobotBrainCLI]
+    CLI --> PR[PromptRegistry]
+    CLI --> ENG[RobotBrainEngine]
+    ENG --> MEM[RollingMemoryStore]
+    ENG --> CLS[IntentClassifierService]
+    ENG --> GEN[CommandGenerationService]
+    ENG --> ST[SmalltalkService]
+    CLS --> LLM[LLMProvider]
+    GEN --> LLM
+    ST --> LLM
+    GEN --> VAL[Command Schema Validator]
+    ENG --> EXE[MockExecutor]
+    ENG --> AUD[Audit Sinks JSONL/SQLite]
+    ENG --> LOG[Structured JSON Logger]
+    EXE --> CLI
+    AUD --> LOGS[(logs/decisions.jsonl)]
+```
+
+## Code Organization
+
+```
+src/robot_brain/
+  adapters/            # input/output adapters
+  executors/           # command execution backends (mock now, hardware later)
+  providers/           # LLM providers (ollama, local rule-based, OpenAI-compatible)
+  services/            # classification, command generation, smalltalk
+  app.py               # bootstrap wiring (provider/executor/sinks/services)
+  audit.py             # decision record + JSONL/SQLite sinks
+  cli.py               # terminal loop + slash commands
+  command_schema.py    # strict COMMAND_LIST schema parsing/validation
+  config.py            # .env + TOML runtime config loading
+  engine.py            # one-turn orchestration
+  interfaces.py        # Protocol-based public interfaces
+  memory.py            # rolling context memory
+  prompt_loader.py     # prompt parser + hash
+  prompt_registry.py   # reloadable prompt index
+  structured_logging.py# JSON logs with correlation IDs
+prompts/
+  *.md                 # external prompt templates with id/version header
+tests/
+  test_*.py            # pytest suite for core logic and integrations
+tasks.yaml             # source-of-truth task list
+PROJECT_STATE.md       # human-readable status snapshot
+```
+
+## Public Interfaces (Extension Points)
+- `LLMProvider.complete(prompt, user_input, context, temperature) -> LLMResponse`
+- `CommandExecutor.execute(commands, dry_run) -> ExecutionOutcome`
+- `InputAdapter.read() -> str`
+- `OutputAdapter.write(message) -> None`
+- `MemoryStore` methods for storing and returning context window
+- `AuditSink.write(record) -> None`
+
+These interfaces are intentionally DI-friendly so you can swap components:
+- `OllamaProvider` (default) -> `OpenAICompatibleProvider` -> `LocalRuleBasedProvider` fallback.
+- `MockExecutor` -> future Raspberry Pi `RobotExecutor`.
+- `TextInputAdapter`/`TextOutputAdapter` -> future voice adapters.
+
+## Prompts
+Prompt files are external and reloadable:
+- `prompts/intent_classification.md`
+- `prompts/command_generation.md`
+- `prompts/fix_invalid_json.md`
+- `prompts/smalltalk_response.md`
+
+Each prompt must include:
+```text
+---
+id: <stable-id>
+version: <version>
+---
+<prompt body>
+```
+
+Decision records capture prompt `id`, `version`, and SHA-256 hash for auditability.
+
+## Run
+1. Create and activate a virtual environment:
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+```
+
+2. Install dependencies (when network/package index is available):
+```bash
+python -m pip install -e .[dev]
+```
+
+3. Start the CLI:
+```bash
+PYTHONPATH=src python -m robot_brain.cli
+```
+
+## Ollama Setup (Default Runtime)
+Default provider is Ollama (`provider.kind = "ollama"` in `config/runtime.toml`).
+
+1. Make sure Ollama is running:
+```bash
+ollama serve
+```
+2. Pull a model:
+```bash
+ollama pull qwen2.5:7b
+```
+3. Run the app:
+```bash
+PYTHONPATH=src python -m robot_brain.cli
+```
+
+Recommended models:
+- `qwen2.5:7b` (default): strong instruction following and structured outputs for strict JSON command generation.
+- `llama3.1:8b`: good alternative if you prefer Llama-family behavior and have enough RAM.
+
+## CLI Commands
+- `/help` show help
+- `/reload-prompts` reload prompt files without restart
+- `/quit` or `/exit` stop loop
+
+## Example Interactions
+Input:
+```text
+move forward 30cm and turn left 45
+```
+Behavior:
+- classified as action
+- generates strict command JSON
+- validates
+- executes in dry-run
+- logs decision record
+
+Input:
+```text
+tell me a joke
+```
+Behavior:
+- classified as smalltalk
+- generates smalltalk response
+- logs decision record
+
+## Audit Trail
+Every turn can include:
+- `timestamp_utc`, `session_id`, `turn_id`, `user_input`
+- prompt refs (`id`, `version`, `sha256`)
+- model and token usage (if provider returns usage)
+- classification and reasoning summary (non-CoT)
+- produced JSON + validation outcome
+- execution outcome
+- final assistant message
+
+Default sink:
+- JSONL: `logs/decisions.jsonl`
+
+Optional sink:
+- SQLite DB (configured in runtime config)
+
+## Testing
+Primary test target:
+```bash
+python -m pytest -q
+```
+
+Fallback syntax check (works without pytest):
+```bash
+python3 -m compileall -q src tests
+```
