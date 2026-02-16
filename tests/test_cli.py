@@ -37,6 +37,7 @@ def test_cli_hardware_status_command() -> None:
     assert keep_running is True
     assert "executor=_FakeExecutor" in output.messages[-1]
     assert "profile=freenove_tank_default" in output.messages[-1]
+    assert "estop=false" in output.messages[-1]
     assert "dry_run_default=true" in output.messages[-1]
 
 
@@ -102,6 +103,19 @@ def test_cli_robot_name_update_logs_meta_event() -> None:
     assert any(item.get("robot_name") == "rover" for item in payloads)
 
 
+def test_cli_estop_commands_toggle_latch() -> None:
+    cli, engine, output, _, _ = _build_cli()
+    keep_running = cli.handle_input("/estop")
+    assert keep_running is True
+    assert output.messages[-1] == "Emergency stop engaged. Action execution is now blocked."
+    assert engine.emergency_latch.engaged is True
+
+    keep_running = cli.handle_input("/estop-release")
+    assert keep_running is True
+    assert output.messages[-1] == "Emergency stop released. Action execution is enabled."
+    assert engine.emergency_latch.engaged is False
+
+
 def test_cli_logs_incoming_input_and_wake_phrase_events() -> None:
     logger_stream = io.StringIO()
     logger = logging.getLogger("test_cli_ingress_logger")
@@ -145,6 +159,7 @@ class _FakeEngine:
         self.last_dry_run = None
         self.last_user_input = None
         self.executor = _FakeExecutor()
+        self.emergency_latch = _FakeEmergencyLatch()
 
     def handle_turn(self, turn, *, dry_run: bool):
         self.last_user_input = turn.user_input
@@ -167,6 +182,17 @@ class _FakeRegistry:
 
 class _FakeExecutor:
     pin_profile = "freenove_tank_default"
+
+
+class _FakeEmergencyLatch:
+    def __init__(self) -> None:
+        self.engaged = False
+
+    def engage(self) -> None:
+        self.engaged = True
+
+    def release(self) -> None:
+        self.engaged = False
 
 
 class _FakeIdentityStore:

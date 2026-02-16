@@ -332,7 +332,7 @@
   taskName: "Emergency latch tests"
   description: "Add tests for latch command behavior and blocked execution outcome."
   dependencies: ["T0066"]
-  finished: false
+  finished: true
 - id: "T0068"
   taskName: "Command cooldown and dedup guard"
   description: "Add executor guard for repeated command suppression and minimum interval between action turns."

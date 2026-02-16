@@ -168,6 +168,25 @@ def test_engine_refuses_when_safety_policy_blocks_valid_commands(tmp_path: Path)
     assert sink.records[0]["safety_outcome"]["is_safe"] is False
 
 
+def test_engine_refuses_when_emergency_stop_engaged(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = LocalRuleBasedProvider()
+    sink = _InMemoryAuditSink()
+    engine = _build_engine(provider=provider, registry=registry, sink=sink)
+    engine.emergency_latch.engage()
+
+    result = engine.handle_turn(
+        TurnContext(session_id="s1", turn_id="t8", user_input="move forward 30cm"),
+        dry_run=True,
+    )
+
+    assert result.intent == IntentType.ROBOT_ACTION
+    assert result.command_payload is not None
+    assert result.execution_outcome is None
+    assert "Emergency stop is engaged" in result.assistant_message
+    assert sink.records[0]["final_decision"] == "REFUSE_EMERGENCY_STOP"
+
+
 def _build_engine(provider, registry: PromptRegistry, sink, logger=None) -> RobotBrainEngine:
     classifier = IntentClassifierService(provider=provider, prompt_registry=registry)
     generator = CommandGenerationService(
