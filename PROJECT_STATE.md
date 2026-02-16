@@ -8,11 +8,11 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0063` Safety docs update.
+- `T0064` Safety policy model and enforcement.
 
 ## Next Selected Task
-- None. All tasks in `tasks.yaml` are currently marked finished.
-- Why next: no unfinished runnable tasks remain.
+- `T0065` Safety policy tests.
+- Why next: it is the lowest-id unfinished task with satisfied dependencies.
 
 ## What Works
 - Core package scaffold and import smoke test.
@@ -62,6 +62,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Engine now refuses `UNSUPPORTED` intent requests explicitly (no smalltalk fallback, no execution) and persists `REFUSE_UNSUPPORTED_REQUEST` in audit records.
 - Added engine logging assertions verifying `unsupported_intent_refused` is emitted and no execution event is logged on unsupported requests.
 - Updated README and architecture docs to include unsupported-intent refusal semantics and audit/logging behavior.
+- Added `SafetyPolicy` enforcement before execution; commands can now be refused even after schema-valid JSON if limits are exceeded.
 
 ## Known Issues / Open Questions
 - `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.

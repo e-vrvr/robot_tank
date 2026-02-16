@@ -14,6 +14,7 @@ from robot_brain.models import IntentType
 from robot_brain.models import model_to_dict
 from robot_brain.models import PromptRef
 from robot_brain.models import TurnContext
+from robot_brain.safety_policy import enforce_safety_policy
 from robot_brain.services.classifier import IntentClassifierService
 from robot_brain.services.command_generation import CommandGenerationService
 from robot_brain.services.smalltalk import SmalltalkService
@@ -108,6 +109,49 @@ class RobotBrainEngine:
 
             if generation.validation.is_valid and generation.payload is not None:
                 commands = generation.payload["commands"]
+                safety = enforce_safety_policy(commands)
+                decision.safety_outcome = model_to_dict(safety)
+                self._log(
+                    event="safety_policy_evaluated",
+                    turn=turn,
+                    message="Safety policy evaluated.",
+                    details={"is_safe": safety.is_safe, "errors": safety.errors},
+                )
+                if not safety.is_safe:
+                    assistant_message = (
+                        "I parsed valid commands, but they violate safety policy limits, so I executed nothing."
+                    )
+                    decision.final_decision = "REFUSE_SAFETY_POLICY"
+                    execution_outcome = None
+                    self._log(
+                        event="safety_policy_refused",
+                        turn=turn,
+                        message="Validated commands refused by safety policy.",
+                        details={"errors": safety.errors},
+                    )
+                    usage = generation.response.usage
+                    command_payload = generation.payload
+                    decision.assistant_message = assistant_message
+                    decision.temperature = 0.0
+                    decision.token_usage = {
+                        "prompt_tokens": usage.prompt_tokens,
+                        "completion_tokens": usage.completion_tokens,
+                        "total_tokens": usage.total_tokens,
+                    }
+                    self.memory.add_assistant_message(assistant_message)
+                    self._write_audit(decision)
+                    self._log(
+                        event="decision_record_written",
+                        turn=turn,
+                        message="Decision record persisted.",
+                        details={"final_decision": decision.final_decision},
+                    )
+                    return TurnResult(
+                        assistant_message=assistant_message,
+                        intent=classification.intent,
+                        command_payload=command_payload,
+                        execution_outcome=execution_outcome,
+                    )
                 self._log(
                     event="parsed_command_list",
                     turn=turn,

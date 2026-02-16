@@ -313,3 +313,188 @@
   description: "Document unsupported-intent refusal behavior in README and architecture docs with examples."
   dependencies: ["T0062"]
   finished: true
+- id: "T0064"
+  taskName: "Safety policy model and enforcement"
+  description: "Add SafetyPolicy limits (distance/angle/speed/wait) and enforce post-validation checks before execution."
+  dependencies: ["T0063"]
+  finished: true
+- id: "T0065"
+  taskName: "Safety policy tests"
+  description: "Add tests for SafetyPolicy allow/deny behavior and refusal messages."
+  dependencies: ["T0064"]
+  finished: false
+- id: "T0066"
+  taskName: "Emergency stop latch"
+  description: "Add in-memory emergency stop latch with CLI commands to engage/release and execution blocking when latched."
+  dependencies: ["T0065"]
+  finished: false
+- id: "T0067"
+  taskName: "Emergency latch tests"
+  description: "Add tests for latch command behavior and blocked execution outcome."
+  dependencies: ["T0066"]
+  finished: false
+- id: "T0068"
+  taskName: "Command cooldown and dedup guard"
+  description: "Add executor guard for repeated command suppression and minimum interval between action turns."
+  dependencies: ["T0067"]
+  finished: false
+- id: "T0069"
+  taskName: "Cooldown and dedup tests"
+  description: "Add tests proving repeat suppression and cooldown refusals are logged."
+  dependencies: ["T0068"]
+  finished: false
+- id: "T0070"
+  taskName: "Provider fallback chain"
+  description: "Implement ordered provider fallback (primary to secondary) with timeout/error failover."
+  dependencies: ["T0069"]
+  finished: false
+- id: "T0071"
+  taskName: "Provider fallback tests"
+  description: "Add tests for provider fallback success and total-failure propagation."
+  dependencies: ["T0070"]
+  finished: false
+- id: "T0072"
+  taskName: "Provider healthcheck snapshot"
+  description: "Add provider health probe utility and expose status in CLI hardware/provider status output."
+  dependencies: ["T0071"]
+  finished: false
+- id: "T0073"
+  taskName: "Healthcheck tests"
+  description: "Test provider health reporting and status message formatting."
+  dependencies: ["T0072"]
+  finished: false
+- id: "T0074"
+  taskName: "Classifier uncertainty support"
+  description: "Extend classification parsing to include confidence and enforce low-confidence clarification path."
+  dependencies: ["T0073"]
+  finished: false
+- id: "T0075"
+  taskName: "Uncertainty handling tests"
+  description: "Add tests for low-confidence classification forcing clarification instead of execution."
+  dependencies: ["T0074"]
+  finished: false
+- id: "T0076"
+  taskName: "Ambiguity clarification flow"
+  description: "Add explicit CLARIFY decision path with assistant question when command intent is ambiguous."
+  dependencies: ["T0075"]
+  finished: false
+- id: "T0077"
+  taskName: "Clarification flow tests"
+  description: "Add tests covering ambiguous mixed inputs and clarification prompts."
+  dependencies: ["T0076"]
+  finished: false
+- id: "T0078"
+  taskName: "Capability registry"
+  description: "Add capability registry abstraction for command families and route schema validation through registered capability."
+  dependencies: ["T0077"]
+  finished: false
+- id: "T0079"
+  taskName: "Capability registry tests"
+  description: "Add tests for registration, lookup, and missing capability refusal."
+  dependencies: ["T0078"]
+  finished: false
+- id: "T0080"
+  taskName: "Schema versioning"
+  description: "Introduce command schema version field and compatibility checks for V1 payloads."
+  dependencies: ["T0079"]
+  finished: false
+- id: "T0081"
+  taskName: "Schema version tests"
+  description: "Add tests for accepted V1 and rejected unsupported schema versions."
+  dependencies: ["T0080"]
+  finished: false
+- id: "T0082"
+  taskName: "Plan object split"
+  description: "Introduce execution plan object built from validated command payload before executor call."
+  dependencies: ["T0081"]
+  finished: false
+- id: "T0083"
+  taskName: "Plan object tests"
+  description: "Test plan construction and executor consumption without raw payload mutation."
+  dependencies: ["T0082"]
+  finished: false
+- id: "T0084"
+  taskName: "Robot profile abstraction"
+  description: "Add RobotProfile abstraction (limits + mapping hints) and bind Freenove/default profiles."
+  dependencies: ["T0083"]
+  finished: false
+- id: "T0085"
+  taskName: "Robot profile tests"
+  description: "Add tests for profile selection and profile-driven constraints."
+  dependencies: ["T0084"]
+  finished: false
+- id: "T0086"
+  taskName: "Tool call record model"
+  description: "Add ToolCallRecord structure and include per-step tool records in decision audit payload."
+  dependencies: ["T0085"]
+  finished: false
+- id: "T0087"
+  taskName: "Tool call record tests"
+  description: "Add tests asserting LLM call, validation call, policy call, and execution call records are persisted."
+  dependencies: ["T0086"]
+  finished: false
+- id: "T0088"
+  taskName: "Replay service"
+  description: "Add decision replay service to re-run a stored decision in dry-run from JSONL by turn id."
+  dependencies: ["T0087"]
+  finished: false
+- id: "T0089"
+  taskName: "Replay CLI command"
+  description: "Add `/replay <turn_id>` CLI command using replay service and output replay summary."
+  dependencies: ["T0088"]
+  finished: false
+- id: "T0090"
+  taskName: "Replay tests"
+  description: "Add tests for replay lookup success/failure and dry-run execution behavior."
+  dependencies: ["T0089"]
+  finished: false
+- id: "T0091"
+  taskName: "Trace commands"
+  description: "Add `/trace on|off` and `/trace-last` commands to show detailed decision/flow trace."
+  dependencies: ["T0090"]
+  finished: false
+- id: "T0092"
+  taskName: "Trace command tests"
+  description: "Test trace toggling and last-trace rendering behavior."
+  dependencies: ["T0091"]
+  finished: false
+- id: "T0093"
+  taskName: "Prompt lint tool"
+  description: "Add prompt lint checks for headers, ids, versions, and required markers."
+  dependencies: ["T0092"]
+  finished: false
+- id: "T0094"
+  taskName: "Prompt lint tests and make target"
+  description: "Add tests for prompt lint and `make verify` target including lint/compile/test hooks."
+  dependencies: ["T0093"]
+  finished: false
+- id: "T0095"
+  taskName: "Golden eval fixtures"
+  description: "Add eval fixtures for intent and command generation expected outputs."
+  dependencies: ["T0094"]
+  finished: false
+- id: "T0096"
+  taskName: "Eval runner"
+  description: "Add deterministic eval runner command to execute golden fixtures against provider abstraction."
+  dependencies: ["T0095"]
+  finished: false
+- id: "T0097"
+  taskName: "Eval runner tests"
+  description: "Add tests for fixture loading, comparison, and summarized pass/fail output."
+  dependencies: ["T0096"]
+  finished: false
+- id: "T0098"
+  taskName: "Docs sync for new capabilities"
+  description: "Update README and architecture docs with safety policy, replay, trace, evals, and extension points."
+  dependencies: ["T0097"]
+  finished: false
+- id: "T0099"
+  taskName: "README contract tests update"
+  description: "Update documentation contract tests for new commands/interfaces and Mermaid changes."
+  dependencies: ["T0098"]
+  finished: false
+- id: "T0100"
+  taskName: "Final verification and state snapshot"
+  description: "Run compile/tests as available, capture results, and update PROJECT_STATE with next-step guidance."
+  dependencies: ["T0099"]
+  finished: false
