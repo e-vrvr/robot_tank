@@ -10,6 +10,7 @@ from robot_brain.audit import DecisionRecord
 from robot_brain.interfaces import AuditSink
 from robot_brain.interfaces import CommandExecutor
 from robot_brain.interfaces import MemoryStore
+from robot_brain.emergency_stop import EmergencyStopLatch
 from robot_brain.models import IntentType
 from robot_brain.models import model_to_dict
 from robot_brain.models import PromptRef
@@ -39,6 +40,7 @@ class RobotBrainEngine:
         executor: CommandExecutor,
         memory: MemoryStore,
         audit_sinks: list[AuditSink],
+        emergency_latch: EmergencyStopLatch | None = None,
         logger: logging.Logger | None = None,
     ) -> None:
         self.classifier = classifier
@@ -47,6 +49,7 @@ class RobotBrainEngine:
         self.executor = executor
         self.memory = memory
         self.audit_sinks = audit_sinks
+        self.emergency_latch = emergency_latch or EmergencyStopLatch()
         self.logger = logger
 
     def handle_turn(self, turn: TurnContext, *, dry_run: bool = True) -> TurnResult:
@@ -109,6 +112,41 @@ class RobotBrainEngine:
 
             if generation.validation.is_valid and generation.payload is not None:
                 commands = generation.payload["commands"]
+                if self.emergency_latch.engaged:
+                    assistant_message = (
+                        "Emergency stop is engaged. I executed nothing. Use /estop-release to enable actions."
+                    )
+                    decision.final_decision = "REFUSE_EMERGENCY_STOP"
+                    execution_outcome = None
+                    self._log(
+                        event="emergency_stop_blocked",
+                        turn=turn,
+                        message="Execution blocked by emergency stop latch.",
+                        details={"command_count": len(commands)},
+                    )
+                    usage = generation.response.usage
+                    command_payload = generation.payload
+                    decision.assistant_message = assistant_message
+                    decision.temperature = 0.0
+                    decision.token_usage = {
+                        "prompt_tokens": usage.prompt_tokens,
+                        "completion_tokens": usage.completion_tokens,
+                        "total_tokens": usage.total_tokens,
+                    }
+                    self.memory.add_assistant_message(assistant_message)
+                    self._write_audit(decision)
+                    self._log(
+                        event="decision_record_written",
+                        turn=turn,
+                        message="Decision record persisted.",
+                        details={"final_decision": decision.final_decision},
+                    )
+                    return TurnResult(
+                        assistant_message=assistant_message,
+                        intent=classification.intent,
+                        command_payload=command_payload,
+                        execution_outcome=execution_outcome,
+                    )
                 safety = enforce_safety_policy(commands)
                 decision.safety_outcome = model_to_dict(safety)
                 self._log(

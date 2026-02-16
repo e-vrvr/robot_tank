@@ -45,7 +45,7 @@ class RobotBrainCLI:
     def run(self) -> None:
         self.output_adapter.write(
             "Robot Brain ready. Commands: /help, /reload-prompts, /hardware-status, "
-            "/robot-name, /set-robot-name <name>, /quit"
+            "/robot-name, /set-robot-name <name>, /estop, /estop-release, /quit"
         )
         running = True
         while running:
@@ -59,7 +59,7 @@ class RobotBrainCLI:
         if user_input == "/help":
             self.output_adapter.write(
                 "Available commands: /help, /reload-prompts, /hardware-status, "
-                "/robot-name, /set-robot-name <name>, /quit. "
+                "/robot-name, /set-robot-name <name>, /estop, /estop-release, /quit. "
                 "Any other text is sent to the robot brain."
             )
             return True
@@ -95,6 +95,30 @@ class RobotBrainCLI:
                 event="robot_name_updated",
                 message="Robot name updated via CLI command.",
                 details={"robot_name": name},
+                meta_index=self._meta_counter,
+            )
+            return True
+
+        if user_input == "/estop":
+            self.engine.emergency_latch.engage()
+            self.output_adapter.write("Emergency stop engaged. Action execution is now blocked.")
+            self._meta_counter += 1
+            self._log_meta_event(
+                event="emergency_stop_engaged",
+                message="Emergency stop engaged via CLI command.",
+                details={},
+                meta_index=self._meta_counter,
+            )
+            return True
+
+        if user_input == "/estop-release":
+            self.engine.emergency_latch.release()
+            self.output_adapter.write("Emergency stop released. Action execution is enabled.")
+            self._meta_counter += 1
+            self._log_meta_event(
+                event="emergency_stop_released",
+                message="Emergency stop released via CLI command.",
+                details={},
                 meta_index=self._meta_counter,
             )
             return True
@@ -151,6 +175,7 @@ class RobotBrainCLI:
             "Hardware status: "
             f"executor={executor_name}, "
             f"profile={pin_profile}, "
+            f"estop={str(self.engine.emergency_latch.engaged).lower()}, "
             f"dry_run_default={str(self.dry_run_default).lower()}"
         )
 

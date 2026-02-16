@@ -6,6 +6,7 @@ from robot_brain.audit import JsonlAuditSink
 from robot_brain.audit import SQLiteAuditSink
 from robot_brain.config import RuntimeConfig
 from robot_brain.engine import RobotBrainEngine
+from robot_brain.emergency_stop import EmergencyStopLatch
 from robot_brain.executors.freenove_placeholder import FreenovePlaceholderExecutor
 from robot_brain.executors.mock import MockExecutor
 from robot_brain.memory import RollingMemoryStore
@@ -39,6 +40,7 @@ def build_engine_and_registry(config: RuntimeConfig) -> tuple[RobotBrainEngine, 
     if config.audit_sqlite_enabled:
         sinks.append(SQLiteAuditSink(config.audit_sqlite_path))
 
+    emergency_latch = EmergencyStopLatch()
     engine = RobotBrainEngine(
         classifier=classifier,
         command_generator=generator,
@@ -46,6 +48,7 @@ def build_engine_and_registry(config: RuntimeConfig) -> tuple[RobotBrainEngine, 
         executor=build_executor(config, logger=logger),
         memory=RollingMemoryStore(max_messages=config.max_history_messages),
         audit_sinks=sinks,
+        emergency_latch=emergency_latch,
         logger=logger,
     )
     return engine, registry

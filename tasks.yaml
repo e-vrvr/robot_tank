@@ -327,7 +327,7 @@
   taskName: "Emergency stop latch"
   description: "Add in-memory emergency stop latch with CLI commands to engage/release and execution blocking when latched."
   dependencies: ["T0065"]
-  finished: false
+  finished: true
 - id: "T0067"
   taskName: "Emergency latch tests"
   description: "Add tests for latch command behavior and blocked execution outcome."
