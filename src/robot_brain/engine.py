@@ -160,7 +160,7 @@ class RobotBrainEngine:
 
             usage = generation.response.usage
             command_payload = generation.payload
-        else:
+        elif classification.intent == IntentType.SMALLTALK:
             talk = self.smalltalk.respond(turn.user_input, context)
             decision.prompts.append(
                 PromptRef(
@@ -179,6 +179,21 @@ class RobotBrainEngine:
                 turn=turn,
                 message="Generated smalltalk response.",
                 details={},
+            )
+        else:
+            assistant_message = (
+                "I can chat and execute only safe robot commands (MOVE, TURN, STOP, SAY, WAIT). "
+                "I did not execute any action."
+            )
+            decision.final_decision = "REFUSE_UNSUPPORTED_REQUEST"
+            usage = classifier_response.usage
+            command_payload = None
+            execution_outcome = None
+            self._log(
+                event="unsupported_intent_refused",
+                turn=turn,
+                message="Unsupported request refused without execution.",
+                details={"classification_result": classification.intent.value},
             )
 
         decision.assistant_message = assistant_message

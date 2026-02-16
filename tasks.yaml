@@ -298,3 +298,18 @@
   description: "Test end-to-end text flow: `Hey <name> ... move/turn` -> response, strict JSON commands, validation, and step logging."
   dependencies: ["T0057", "T0058", "T0059"]
   finished: true
+- id: "T0061"
+  taskName: "Unsupported-intent safety refusal"
+  description: "Refuse `UNSUPPORTED` intents in engine without falling back to smalltalk; persist refusal decision in audit."
+  dependencies: ["T0060"]
+  finished: true
+- id: "T0062"
+  taskName: "Unsupported-refusal structured logging assertions"
+  description: "Add logging assertions ensuring unsupported-intent refusals emit dedicated debug events for traceability."
+  dependencies: ["T0061"]
+  finished: true
+- id: "T0063"
+  taskName: "Safety docs update"
+  description: "Document unsupported-intent refusal behavior in README and architecture docs with examples."
+  dependencies: ["T0062"]
+  finished: true

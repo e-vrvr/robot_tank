@@ -106,12 +106,13 @@ flowchart LR
 2. Handle slash command early if present.
 3. Build turn context (`session_id`, `turn_id`).
 4. Classify intent via classifier service.
-5. If action/mixed: generate strict JSON command list.
-6. Validate command list schema.
-7. Retry once using fix prompt when invalid.
-8. Execute validated commands with executor (dry-run default ON).
-9. Persist decision record to audit sinks.
-10. Print assistant message and action summary.
+5. If intent is `UNSUPPORTED`: refuse with explanation, skip generation/execution, and write refusal audit record.
+6. If action/mixed: generate strict JSON command list.
+7. Validate command list schema.
+8. Retry once using fix prompt when invalid.
+9. Execute validated commands with executor (dry-run default ON).
+10. Persist decision record to audit sinks.
+11. Print assistant message and action summary.
 
 ## Extension Points
 - Voice input/output:
@@ -126,5 +127,6 @@ flowchart LR
 ## Safety Constraints
 - Never execute unvalidated commands.
 - Unknown command fields are rejected.
-- Requests outside schema are refused with explanation.
+- Requests outside schema are classified `UNSUPPORTED`, refused with explanation, and never executed.
 - Dry-run default prevents accidental actuation during development.
+- Structured logs include refusal events (`unsupported_intent_refused`) for traceability.

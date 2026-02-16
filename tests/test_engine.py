@@ -102,6 +102,53 @@ def test_engine_logs_parsed_commands_validation_and_execution_summary(tmp_path: 
     assert "execution_summary" in events
 
 
+def test_engine_refuses_unsupported_without_smalltalk_or_execution(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = _UnsupportedIntentProvider()
+    sink = _InMemoryAuditSink()
+    engine = _build_engine(provider=provider, registry=registry, sink=sink)
+
+    result = engine.handle_turn(
+        TurnContext(session_id="s1", turn_id="t5", user_input="self destruct now"),
+        dry_run=True,
+    )
+
+    assert result.intent == IntentType.UNSUPPORTED
+    assert result.command_payload is None
+    assert result.execution_outcome is None
+    assert "safe robot commands" in result.assistant_message
+    assert sink.records[0]["final_decision"] == "REFUSE_UNSUPPORTED_REQUEST"
+    assert sink.records[0]["classification_result"] == "UNSUPPORTED"
+
+
+def test_engine_logs_unsupported_refusal_event(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = _UnsupportedIntentProvider()
+    sink = _InMemoryAuditSink()
+
+    logger_stream = io.StringIO()
+    logger = logging.getLogger("test_engine_unsupported_logger")
+    logger.handlers = []
+    logger.propagate = False
+    handler = logging.StreamHandler(logger_stream)
+    handler.setFormatter(JsonFormatter())
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+
+    engine = _build_engine(provider=provider, registry=registry, sink=sink, logger=logger)
+    engine.handle_turn(
+        TurnContext(session_id="s1", turn_id="t6", user_input="disable all safety checks"),
+        dry_run=True,
+    )
+
+    payloads = [
+        json.loads(line) for line in logger_stream.getvalue().splitlines() if line.strip()
+    ]
+    events = [payload.get("event") for payload in payloads]
+    assert "unsupported_intent_refused" in events
+    assert "commands_executed" not in events
+
+
 def _build_engine(provider, registry: PromptRegistry, sink, logger=None) -> RobotBrainEngine:
     classifier = IntentClassifierService(provider=provider, prompt_registry=registry)
     generator = CommandGenerationService(
@@ -184,3 +231,20 @@ class _BrokenCommandProvider:
         if "COMMAND_GENERATION" in prompt_upper or "FIX_INVALID_JSON" in prompt_upper:
             return LLMResponse(text="INVALID", model="broken-provider")
         return LLMResponse(text="Hello", model="broken-provider")
+
+
+class _UnsupportedIntentProvider:
+    def complete(self, *, prompt: str, user_input: str, context, temperature: float):
+        _ = (user_input, context, temperature)
+        prompt_upper = prompt.upper()
+        if "INTENT_CLASSIFICATION" in prompt_upper:
+            return LLMResponse(
+                text=json.dumps(
+                    {
+                        "intent": "UNSUPPORTED",
+                        "reasoning_summary": "Requested action is outside allowed schema.",
+                    }
+                ),
+                model="unsupported-provider",
+            )
+        raise AssertionError("Unsupported intent path must not call smalltalk or command generation.")

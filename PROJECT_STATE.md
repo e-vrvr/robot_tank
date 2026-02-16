@@ -8,7 +8,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0060` Flow integration tests for named robot commands.
+- `T0063` Safety docs update.
 
 ## Next Selected Task
 - None. All tasks in `tasks.yaml` are currently marked finished.
@@ -59,12 +59,14 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Wake phrase parsing (`hey <robot_name>, ...`) now preprocesses text before intent handling.
 - Structured logging now includes raw input, wake phrase parsing, command validation, parsed command list, and execution summary events.
 - Added integration test for `Hey <robot_name> ... move/turn` flow covering JSON commands, validation, and debug logs.
+- Engine now refuses `UNSUPPORTED` intent requests explicitly (no smalltalk fallback, no execution) and persists `REFUSE_UNSUPPORTED_REQUEST` in audit records.
+- Added engine logging assertions verifying `unsupported_intent_refused` is emitted and no execution event is logged on unsupported requests.
+- Updated README and architecture docs to include unsupported-intent refusal semantics and audit/logging behavior.
 
 ## Known Issues / Open Questions
 - `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.
 - `PyYAML` is not installed; `tasks.yaml` is currently maintained directly as text.
 - Freenove Tank hardware specifics (exact GPIO/PWM mapping per board revision) still need to be captured before real hardware executor work.
-- Added backlog for named wake phrase flow and incoming-command step logging (`T0056`..`T0060`).
 
 ## Run Commands
 - Create virtual env: `python3 -m venv .venv`
@@ -83,11 +85,13 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
   - `python3 -m venv .venv && ... pip install pytest` -> package index unreachable
   - `python3 - <<'PY' import yaml ...` -> `No module named 'yaml'`
   - `python3 -m robot_brain.cli` -> `ModuleNotFoundError: No module named 'robot_brain'` when package not installed/PYTHONPATH unset
+  - `python3 -m pytest -q` -> `/opt/homebrew/opt/python@3.14/bin/python3.14: No module named pytest`
 - Exact error output:
   - `ERROR: Could not find a version that satisfies the requirement pytest (from versions: none)`
   - `ERROR: No matching distribution found for pytest`
   - `ModuleNotFoundError: No module named 'yaml'`
   - `ModuleNotFoundError: No module named 'robot_brain'`
+  - `/opt/homebrew/opt/python@3.14/bin/python3.14: No module named pytest`
 - Suspected causes:
   - Environment has no preinstalled `pytest`/`PyYAML`.
   - Outbound network access to package index is unavailable.
