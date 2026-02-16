@@ -8,10 +8,10 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0064` Safety policy model and enforcement.
+- `T0065` Safety policy tests.
 
 ## Next Selected Task
-- `T0065` Safety policy tests.
+- `T0066` Emergency stop latch.
 - Why next: it is the lowest-id unfinished task with satisfied dependencies.
 
 ## What Works
@@ -63,6 +63,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added engine logging assertions verifying `unsupported_intent_refused` is emitted and no execution event is logged on unsupported requests.
 - Updated README and architecture docs to include unsupported-intent refusal semantics and audit/logging behavior.
 - Added `SafetyPolicy` enforcement before execution; commands can now be refused even after schema-valid JSON if limits are exceeded.
+- Added safety unit tests and engine refusal test coverage for safety-policy-blocked command execution.
 
 ## Known Issues / Open Questions
 - `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.

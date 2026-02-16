@@ -322,7 +322,7 @@
   taskName: "Safety policy tests"
   description: "Add tests for SafetyPolicy allow/deny behavior and refusal messages."
   dependencies: ["T0064"]
-  finished: false
+  finished: true
 - id: "T0066"
   taskName: "Emergency stop latch"
   description: "Add in-memory emergency stop latch with CLI commands to engage/release and execution blocking when latched."

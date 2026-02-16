@@ -149,6 +149,25 @@ def test_engine_logs_unsupported_refusal_event(tmp_path: Path) -> None:
     assert "commands_executed" not in events
 
 
+def test_engine_refuses_when_safety_policy_blocks_valid_commands(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = _UnsafeButSchemaValidProvider()
+    sink = _InMemoryAuditSink()
+    engine = _build_engine(provider=provider, registry=registry, sink=sink)
+
+    result = engine.handle_turn(
+        TurnContext(session_id="s1", turn_id="t7", user_input="move forward 1000cm"),
+        dry_run=True,
+    )
+
+    assert result.intent == IntentType.ROBOT_ACTION
+    assert result.command_payload is not None
+    assert result.execution_outcome is None
+    assert "safety policy limits" in result.assistant_message
+    assert sink.records[0]["final_decision"] == "REFUSE_SAFETY_POLICY"
+    assert sink.records[0]["safety_outcome"]["is_safe"] is False
+
+
 def _build_engine(provider, registry: PromptRegistry, sink, logger=None) -> RobotBrainEngine:
     classifier = IntentClassifierService(provider=provider, prompt_registry=registry)
     generator = CommandGenerationService(
@@ -248,3 +267,38 @@ class _UnsupportedIntentProvider:
                 model="unsupported-provider",
             )
         raise AssertionError("Unsupported intent path must not call smalltalk or command generation.")
+
+
+class _UnsafeButSchemaValidProvider:
+    def complete(self, *, prompt: str, user_input: str, context, temperature: float):
+        _ = (user_input, context, temperature)
+        prompt_upper = prompt.upper()
+        if "INTENT_CLASSIFICATION" in prompt_upper:
+            return LLMResponse(
+                text=json.dumps(
+                    {
+                        "intent": "ROBOT_ACTION",
+                        "reasoning_summary": "Movement command requested.",
+                    }
+                ),
+                model="unsafe-schema-valid-provider",
+            )
+        if "COMMAND_GENERATION" in prompt_upper:
+            return LLMResponse(
+                text=json.dumps(
+                    {
+                        "type": "COMMAND_LIST",
+                        "commands": [
+                            {
+                                "cmd": "MOVE",
+                                "direction": "forward",
+                                "distance_cm": 1000,
+                                "speed": 0.8,
+                            }
+                        ],
+                        "assistant_message": "Executing long move.",
+                    }
+                ),
+                model="unsafe-schema-valid-provider",
+            )
+        raise AssertionError("Unexpected prompt mode for unsafe-schema-valid provider.")
