@@ -482,7 +482,7 @@
   taskName: "Eval runner tests"
   description: "Add tests for fixture loading, comparison, and summarized pass/fail output."
   dependencies: ["T0096"]
-  finished: false
+  finished: true
 - id: "T0098"
   taskName: "Docs sync for new capabilities"
   description: "Update README and architecture docs with safety policy, replay, trace, evals, and extension points."
