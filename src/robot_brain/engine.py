@@ -7,6 +7,7 @@ import logging
 from typing import Any
 
 from robot_brain.audit import DecisionRecord
+from robot_brain.clarification import should_request_clarification
 from robot_brain.interfaces import AuditSink
 from robot_brain.interfaces import CommandExecutor
 from robot_brain.interfaces import MemoryStore
@@ -96,7 +97,22 @@ class RobotBrainEngine:
             },
         )
 
-        if (
+        if should_request_clarification(classification.intent, turn.user_input):
+            assistant_message = (
+                "Your request seems ambiguous. Please provide a clear action sequence, "
+                "for example: move forward 30cm, then turn right 45."
+            )
+            decision.final_decision = "REQUEST_CLARIFICATION_AMBIGUOUS"
+            usage = classifier_response.usage
+            command_payload = None
+            execution_outcome = None
+            self._log(
+                event="ambiguous_clarification_requested",
+                turn=turn,
+                message="Ambiguous request requires clarification.",
+                details={"intent": classification.intent.value},
+            )
+        elif (
             classification.intent in {IntentType.ROBOT_ACTION, IntentType.MIXED}
             and classification.confidence < _MIN_ACTION_CONFIDENCE
         ):

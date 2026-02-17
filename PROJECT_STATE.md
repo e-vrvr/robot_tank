@@ -8,10 +8,10 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0075` Uncertainty handling tests.
+- `T0076` Ambiguity clarification flow.
 
 ## Next Selected Task
-- `T0076` Ambiguity clarification flow.
+- `T0077` Clarification flow tests.
 - Why next: it is the lowest-id unfinished task with satisfied dependencies.
 
 ## What Works
@@ -74,6 +74,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added health snapshot unit tests and CLI hardware-status format tests for single and fallback provider modes.
 - Added classifier confidence parsing and low-confidence action clarification gate (`REQUEST_CLARIFICATION_LOW_CONFIDENCE`) before command generation.
 - Added classifier confidence parsing tests and engine tests confirming low-confidence action requests force clarification without execution.
+- Added explicit ambiguity detection and `REQUEST_CLARIFICATION_AMBIGUOUS` branch before command generation/execution.
 
 ## Known Issues / Open Questions
 - `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.

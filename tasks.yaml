@@ -377,7 +377,7 @@
   taskName: "Ambiguity clarification flow"
   description: "Add explicit CLARIFY decision path with assistant question when command intent is ambiguous."
   dependencies: ["T0075"]
-  finished: false
+  finished: true
 - id: "T0077"
   taskName: "Clarification flow tests"
   description: "Add tests covering ambiguous mixed inputs and clarification prompts."
