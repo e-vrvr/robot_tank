@@ -188,6 +188,7 @@ class RobotBrainCLI:
             "Hardware status: "
             f"executor={executor_name}, "
             f"profile={pin_profile}, "
+            f"robot_profile={self.engine.robot_profile.profile_id}, "
             f"provider={provider_name}, "
             f"provider_healthy={provider_healthy}"
             f"{member_summary}, "

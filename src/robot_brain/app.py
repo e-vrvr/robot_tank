@@ -15,6 +15,7 @@ from robot_brain.providers.fallback import FallbackProviderChain
 from robot_brain.providers.local_rule_based import LocalRuleBasedProvider
 from robot_brain.providers.ollama import OllamaProvider
 from robot_brain.providers.openai_compatible import OpenAICompatibleProvider
+from robot_brain.robot_profile import get_robot_profile
 from robot_brain.services.classifier import IntentClassifierService
 from robot_brain.services.command_generation import CommandGenerationService
 from robot_brain.services.smalltalk import SmalltalkService
@@ -42,6 +43,10 @@ def build_engine_and_registry(config: RuntimeConfig) -> tuple[RobotBrainEngine, 
         sinks.append(SQLiteAuditSink(config.audit_sqlite_path))
 
     emergency_latch = EmergencyStopLatch()
+    profile_id = config.robot_profile_id
+    if config.freenove_placeholder_enabled and profile_id == "default":
+        profile_id = config.freenove_pin_profile
+    robot_profile = get_robot_profile(profile_id)
     engine = RobotBrainEngine(
         classifier=classifier,
         command_generator=generator,
@@ -50,6 +55,7 @@ def build_engine_and_registry(config: RuntimeConfig) -> tuple[RobotBrainEngine, 
         memory=RollingMemoryStore(max_messages=config.max_history_messages),
         audit_sinks=sinks,
         emergency_latch=emergency_latch,
+        robot_profile=robot_profile,
         logger=logger,
     )
     return engine, registry

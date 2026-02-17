@@ -417,7 +417,7 @@
   taskName: "Robot profile abstraction"
   description: "Add RobotProfile abstraction (limits + mapping hints) and bind Freenove/default profiles."
   dependencies: ["T0083"]
-  finished: false
+  finished: true
 - id: "T0085"
   taskName: "Robot profile tests"
   description: "Add tests for profile selection and profile-driven constraints."

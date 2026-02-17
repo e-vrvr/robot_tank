@@ -15,6 +15,7 @@ class RuntimeConfig:
     provider_fallback_enabled: bool = True
     provider_fallback_kind: str = "local"
     provider_timeout_seconds: int = 30
+    robot_profile_id: str = "default"
     dry_run_default: bool = True
     max_history_messages: int = 12
     temperature: float = 0.0
@@ -110,6 +111,8 @@ def _apply_toml(config: RuntimeConfig, payload: dict[str, Any]) -> None:
 
     if "freenove_placeholder_enabled" in hardware:
         config.freenove_placeholder_enabled = bool(hardware["freenove_placeholder_enabled"])
+    if "robot_profile" in hardware:
+        config.robot_profile_id = str(hardware["robot_profile"])
     if "freenove_pin_profile" in hardware:
         config.freenove_pin_profile = str(hardware["freenove_pin_profile"])
     if "freenove_pwm_min" in hardware:
@@ -131,6 +134,8 @@ def _apply_env(config: RuntimeConfig, env: dict[str, str]) -> None:
         config.provider_timeout_seconds = int(env["RB_PROVIDER_TIMEOUT_SECONDS"])
     if "RB_DRY_RUN_DEFAULT" in env:
         config.dry_run_default = _to_bool(env["RB_DRY_RUN_DEFAULT"], fallback=True)
+    if "RB_ROBOT_PROFILE" in env:
+        config.robot_profile_id = env["RB_ROBOT_PROFILE"].strip()
     if "RB_MAX_HISTORY_MESSAGES" in env:
         config.max_history_messages = int(env["RB_MAX_HISTORY_MESSAGES"])
     if "RB_TEMPERATURE" in env:

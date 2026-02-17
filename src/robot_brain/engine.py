@@ -19,6 +19,9 @@ from robot_brain.models import PromptRef
 from robot_brain.models import TurnContext
 from robot_brain.planning import ExecutionPlan
 from robot_brain.planning import build_execution_plan
+from robot_brain.robot_profile import RobotProfile
+from robot_brain.robot_profile import get_robot_profile
+from robot_brain.safety_policy import SafetyPolicy
 from robot_brain.safety_policy import enforce_safety_policy
 from robot_brain.services.classifier import IntentClassifierService
 from robot_brain.services.command_generation import CommandGenerationService
@@ -48,6 +51,7 @@ class RobotBrainEngine:
         audit_sinks: list[AuditSink],
         emergency_latch: EmergencyStopLatch | None = None,
         execution_guard: ExecutionGuard | None = None,
+        robot_profile: RobotProfile | None = None,
         logger: logging.Logger | None = None,
     ) -> None:
         self.classifier = classifier
@@ -58,6 +62,7 @@ class RobotBrainEngine:
         self.audit_sinks = audit_sinks
         self.emergency_latch = emergency_latch or EmergencyStopLatch()
         self.execution_guard = execution_guard or ExecutionGuard()
+        self.robot_profile = robot_profile or get_robot_profile("default")
         self.logger = logger
 
     def handle_turn(self, turn: TurnContext, *, dry_run: bool = True) -> TurnResult:
@@ -195,7 +200,9 @@ class RobotBrainEngine:
                         command_payload=command_payload,
                         execution_outcome=execution_outcome,
                     )
-                safety = enforce_safety_policy(commands)
+                safety = enforce_safety_policy(
+                    commands, policy=_safety_policy_from_profile(self.robot_profile)
+                )
                 decision.safety_outcome = model_to_dict(safety)
                 self._log(
                     event="safety_policy_evaluated",
@@ -296,7 +303,9 @@ class RobotBrainEngine:
                 self.execution_guard.mark_executed(commands)
                 decision.execution_outcome = model_to_dict(execution)
                 decision.hardware_target = _build_hardware_target(
-                    self.executor, dry_run=dry_run
+                    self.executor,
+                    dry_run=dry_run,
+                    robot_profile_id=self.robot_profile.profile_id,
                 )
                 decision.mapped_action_summary = _build_mapped_action_summary(execution.steps)
                 decision.final_decision = "EXECUTE_COMMANDS"
@@ -419,10 +428,13 @@ class RobotBrainEngine:
         )
 
 
-def _build_hardware_target(executor: CommandExecutor, *, dry_run: bool) -> dict[str, Any]:
+def _build_hardware_target(
+    executor: CommandExecutor, *, dry_run: bool, robot_profile_id: str
+) -> dict[str, Any]:
     return {
         "executor": executor.__class__.__name__,
         "pin_profile": getattr(executor, "pin_profile", None),
+        "robot_profile": robot_profile_id,
         "dry_run": dry_run,
     }
 
@@ -447,3 +459,13 @@ def _execute_plan(
     if callable(execute_plan):
         return execute_plan(plan, dry_run=dry_run)
     return executor.execute(plan.commands, dry_run=dry_run)
+
+
+def _safety_policy_from_profile(profile: RobotProfile) -> SafetyPolicy:
+    return SafetyPolicy(
+        max_commands_per_turn=profile.max_commands_per_turn,
+        max_distance_cm=profile.max_distance_cm,
+        max_angle_deg=profile.max_angle_deg,
+        max_wait_ms=profile.max_wait_ms,
+        max_speed=profile.max_speed,
+    )
