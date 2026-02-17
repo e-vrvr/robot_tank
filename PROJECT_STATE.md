@@ -8,10 +8,10 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0067` Emergency latch tests.
+- `T0068` Command cooldown and dedup guard.
 
 ## Next Selected Task
-- `T0068` Command cooldown and dedup guard.
+- `T0069` Cooldown and dedup tests.
 - Why next: it is the lowest-id unfinished task with satisfied dependencies.
 
 ## What Works
@@ -66,6 +66,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added safety unit tests and engine refusal test coverage for safety-policy-blocked command execution.
 - Added in-memory emergency stop latch, CLI commands (`/estop`, `/estop-release`), estop status in hardware status output, and execution blocking when latched.
 - Added CLI and engine test coverage for emergency stop command toggling and blocked action execution.
+- Added execution guardrails for action cooldown and duplicate sequence suppression, including audit fields and structured guard events.
 
 ## Known Issues / Open Questions
 - `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.

@@ -337,7 +337,7 @@
   taskName: "Command cooldown and dedup guard"
   description: "Add executor guard for repeated command suppression and minimum interval between action turns."
   dependencies: ["T0067"]
-  finished: false
+  finished: true
 - id: "T0069"
   taskName: "Cooldown and dedup tests"
   description: "Add tests proving repeat suppression and cooldown refusals are logged."

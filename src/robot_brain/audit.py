@@ -32,6 +32,7 @@ class DecisionRecord:
     produced_json: dict[str, Any] | None = None
     validation_outcome: dict[str, Any] = field(default_factory=dict)
     safety_outcome: dict[str, Any] = field(default_factory=dict)
+    execution_guard: dict[str, Any] = field(default_factory=dict)
     execution_outcome: dict[str, Any] = field(default_factory=dict)
     hardware_target: dict[str, Any] = field(default_factory=dict)
     mapped_action_summary: list[str] = field(default_factory=list)

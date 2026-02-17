@@ -11,6 +11,7 @@ from robot_brain.interfaces import AuditSink
 from robot_brain.interfaces import CommandExecutor
 from robot_brain.interfaces import MemoryStore
 from robot_brain.emergency_stop import EmergencyStopLatch
+from robot_brain.execution_guard import ExecutionGuard
 from robot_brain.models import IntentType
 from robot_brain.models import model_to_dict
 from robot_brain.models import PromptRef
@@ -41,6 +42,7 @@ class RobotBrainEngine:
         memory: MemoryStore,
         audit_sinks: list[AuditSink],
         emergency_latch: EmergencyStopLatch | None = None,
+        execution_guard: ExecutionGuard | None = None,
         logger: logging.Logger | None = None,
     ) -> None:
         self.classifier = classifier
@@ -50,6 +52,7 @@ class RobotBrainEngine:
         self.memory = memory
         self.audit_sinks = audit_sinks
         self.emergency_latch = emergency_latch or EmergencyStopLatch()
+        self.execution_guard = execution_guard or ExecutionGuard()
         self.logger = logger
 
     def handle_turn(self, turn: TurnContext, *, dry_run: bool = True) -> TurnResult:
@@ -190,6 +193,54 @@ class RobotBrainEngine:
                         command_payload=command_payload,
                         execution_outcome=execution_outcome,
                     )
+                guard = self.execution_guard.evaluate(commands)
+                decision.execution_guard = model_to_dict(guard)
+                self._log(
+                    event="execution_guard_evaluated",
+                    turn=turn,
+                    message="Execution guard evaluated.",
+                    details={
+                        "is_allowed": guard.is_allowed,
+                        "kind": guard.kind,
+                        "reason": guard.reason,
+                    },
+                )
+                if not guard.is_allowed:
+                    assistant_message = (
+                        "I blocked command execution due to safety timing guards. "
+                        f"Reason: {guard.reason}"
+                    )
+                    decision.final_decision = "REFUSE_EXECUTION_GUARD"
+                    execution_outcome = None
+                    self._log(
+                        event="execution_guard_refused",
+                        turn=turn,
+                        message="Execution refused by guard.",
+                        details={"kind": guard.kind, "reason": guard.reason},
+                    )
+                    usage = generation.response.usage
+                    command_payload = generation.payload
+                    decision.assistant_message = assistant_message
+                    decision.temperature = 0.0
+                    decision.token_usage = {
+                        "prompt_tokens": usage.prompt_tokens,
+                        "completion_tokens": usage.completion_tokens,
+                        "total_tokens": usage.total_tokens,
+                    }
+                    self.memory.add_assistant_message(assistant_message)
+                    self._write_audit(decision)
+                    self._log(
+                        event="decision_record_written",
+                        turn=turn,
+                        message="Decision record persisted.",
+                        details={"final_decision": decision.final_decision},
+                    )
+                    return TurnResult(
+                        assistant_message=assistant_message,
+                        intent=classification.intent,
+                        command_payload=command_payload,
+                        execution_outcome=execution_outcome,
+                    )
                 self._log(
                     event="parsed_command_list",
                     turn=turn,
@@ -197,6 +248,7 @@ class RobotBrainEngine:
                     details={"commands": commands, "command_count": len(commands)},
                 )
                 execution = self.executor.execute(commands, dry_run=dry_run)
+                self.execution_guard.mark_executed(commands)
                 decision.execution_outcome = model_to_dict(execution)
                 decision.hardware_target = _build_hardware_target(
                     self.executor, dry_run=dry_run
