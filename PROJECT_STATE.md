@@ -8,10 +8,10 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0098` Docs sync for new capabilities.
+- `T0099` README contract tests update.
 
 ## Next Selected Task
-- `T0099` README contract tests update.
+- `T0100` Final verification and state snapshot.
 - Why next: it is the lowest-id unfinished task with satisfied dependencies.
 
 ## What Works
@@ -97,6 +97,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added deterministic eval runner module executing intent/command golden fixtures and producing pass/fail summary output.
 - Added eval runner tests for fixture loading and pass/fail aggregation.
 - Updated README and architecture docs for safety layers, replay/trace commands, prompt lint, capability registry, and golden eval workflows.
+- Updated README/architecture contract tests to assert new commands, modules, and diagram references.
 
 ## Known Issues / Open Questions
 - `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.
