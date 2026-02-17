@@ -9,9 +9,11 @@ Terminal-first Robot Brain for laptop development now, with clean extension poin
 - Validates command JSON before execution.
 - Retries once with a fix prompt when JSON is invalid.
 - Refuses unsupported requests explicitly instead of executing or falling back to action generation.
+- Applies safety policy limits, emergency-stop latch, and cooldown/dedup guards before execution.
 - Executes via mock executor (dry-run by default).
 - Writes auditable decision records to JSONL (and optional SQLite).
 - Supports prompt reload at runtime with `/reload-prompts`.
+- Supports dry-run replay (`/replay <turn_id>`) and interactive trace toggles (`/trace on|off`, `/trace-last`).
 
 ## Architecture
 
@@ -53,9 +55,19 @@ src/robot_brain/
   memory.py            # rolling context memory
   prompt_loader.py     # prompt parser + hash
   prompt_registry.py   # reloadable prompt index
+  prompt_lint.py       # prompt contract/lint checks
+  eval_runner.py       # deterministic golden eval runner
+  replay.py            # decision replay service (JSONL turn replay)
+  robot_profile.py     # robot profile constraints + mapping hints
+  capability_registry.py # pluggable capability validation routing
+  clarification.py     # ambiguity detection helpers
+  execution_guard.py   # cooldown and duplicate suppression guard
+  safety_policy.py     # command safety limits
   structured_logging.py# JSON logs with correlation IDs
 prompts/
   *.md                 # external prompt templates with id/version header
+evals/
+  fixtures/*.json      # golden eval datasets
 tests/
   test_*.py            # pytest suite for core logic and integrations
 tasks.yaml             # source-of-truth task list
@@ -136,6 +148,9 @@ Recommended models:
 - `/hardware-status` show active executor/profile/dry-run mode
 - `/robot-name` show currently configured robot name
 - `/set-robot-name <name>` update robot name used for wake phrase matching
+- `/replay <turn_id>` replay a stored turn in forced dry-run mode
+- `/trace on|off` toggle live trace lines
+- `/trace-last` print latest turn trace snapshot
 - `/quit` or `/exit` stop loop
 
 ## Example Interactions
@@ -192,9 +207,20 @@ Primary test target:
 python -m pytest -q
 ```
 
+Full verification target:
+```bash
+make verify
+```
+
 Fallback syntax check (works without pytest):
 ```bash
 python3 -m compileall -q src tests
+```
+
+## Golden Evals
+Run deterministic fixture evals:
+```bash
+PYTHONPATH=src python -m robot_brain.eval_runner
 ```
 
 ## Freenove Placeholder

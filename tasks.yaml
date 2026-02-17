@@ -487,7 +487,7 @@
   taskName: "Docs sync for new capabilities"
   description: "Update README and architecture docs with safety policy, replay, trace, evals, and extension points."
   dependencies: ["T0097"]
-  finished: false
+  finished: true
 - id: "T0099"
   taskName: "README contract tests update"
   description: "Update documentation contract tests for new commands/interfaces and Mermaid changes."
