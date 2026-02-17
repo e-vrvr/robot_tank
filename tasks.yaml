@@ -437,7 +437,7 @@
   taskName: "Replay service"
   description: "Add decision replay service to re-run a stored decision in dry-run from JSONL by turn id."
   dependencies: ["T0087"]
-  finished: false
+  finished: true
 - id: "T0089"
   taskName: "Replay CLI command"
   description: "Add `/replay <turn_id>` CLI command using replay service and output replay summary."
