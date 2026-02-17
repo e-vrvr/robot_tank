@@ -342,7 +342,7 @@
   taskName: "Cooldown and dedup tests"
   description: "Add tests proving repeat suppression and cooldown refusals are logged."
   dependencies: ["T0068"]
-  finished: false
+  finished: true
 - id: "T0070"
   taskName: "Provider fallback chain"
   description: "Implement ordered provider fallback (primary to secondary) with timeout/error failover."

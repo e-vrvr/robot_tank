@@ -5,6 +5,7 @@ import json
 import logging
 from pathlib import Path
 
+from robot_brain.execution_guard import ExecutionGuard
 from robot_brain.engine import RobotBrainEngine
 from robot_brain.executors.mock import MockExecutor
 from robot_brain.memory import RollingMemoryStore
@@ -187,7 +188,77 @@ def test_engine_refuses_when_emergency_stop_engaged(tmp_path: Path) -> None:
     assert sink.records[0]["final_decision"] == "REFUSE_EMERGENCY_STOP"
 
 
-def _build_engine(provider, registry: PromptRegistry, sink, logger=None) -> RobotBrainEngine:
+def test_engine_refuses_second_action_when_cooldown_active(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = LocalRuleBasedProvider()
+    sink = _InMemoryAuditSink()
+    engine = _build_engine(
+        provider=provider,
+        registry=registry,
+        sink=sink,
+        execution_guard=ExecutionGuard(min_action_interval_ms=100_000, dedup_window_ms=0),
+    )
+
+    first = engine.handle_turn(
+        TurnContext(session_id="s1", turn_id="t9", user_input="move forward 30cm"),
+        dry_run=True,
+    )
+    second = engine.handle_turn(
+        TurnContext(session_id="s1", turn_id="t10", user_input="turn left 45"),
+        dry_run=True,
+    )
+
+    assert first.execution_outcome is not None
+    assert second.execution_outcome is None
+    assert "safety timing guards" in second.assistant_message
+    assert sink.records[1]["final_decision"] == "REFUSE_EXECUTION_GUARD"
+    assert sink.records[1]["execution_guard"]["kind"] == "COOLDOWN"
+
+
+def test_engine_logs_execution_guard_refusal_event(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = LocalRuleBasedProvider()
+    sink = _InMemoryAuditSink()
+
+    logger_stream = io.StringIO()
+    logger = logging.getLogger("test_engine_guard_logger")
+    logger.handlers = []
+    logger.propagate = False
+    handler = logging.StreamHandler(logger_stream)
+    handler.setFormatter(JsonFormatter())
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+
+    engine = _build_engine(
+        provider=provider,
+        registry=registry,
+        sink=sink,
+        logger=logger,
+        execution_guard=ExecutionGuard(min_action_interval_ms=100_000, dedup_window_ms=0),
+    )
+    engine.handle_turn(
+        TurnContext(session_id="s1", turn_id="t11", user_input="move forward 30cm"),
+        dry_run=True,
+    )
+    engine.handle_turn(
+        TurnContext(session_id="s1", turn_id="t12", user_input="turn right 45"),
+        dry_run=True,
+    )
+
+    payloads = [
+        json.loads(line) for line in logger_stream.getvalue().splitlines() if line.strip()
+    ]
+    events = [payload.get("event") for payload in payloads]
+    assert "execution_guard_refused" in events
+
+
+def _build_engine(
+    provider,
+    registry: PromptRegistry,
+    sink,
+    logger=None,
+    execution_guard: ExecutionGuard | None = None,
+) -> RobotBrainEngine:
     classifier = IntentClassifierService(provider=provider, prompt_registry=registry)
     generator = CommandGenerationService(
         provider=provider,
@@ -202,6 +273,7 @@ def _build_engine(provider, registry: PromptRegistry, sink, logger=None) -> Robo
         executor=MockExecutor(),
         memory=RollingMemoryStore(max_messages=10),
         audit_sinks=[sink],
+        execution_guard=execution_guard,
         logger=logger,
     )
 
