@@ -427,7 +427,7 @@
   taskName: "Tool call record model"
   description: "Add ToolCallRecord structure and include per-step tool records in decision audit payload."
   dependencies: ["T0085"]
-  finished: false
+  finished: true
 - id: "T0087"
   taskName: "Tool call record tests"
   description: "Add tests asserting LLM call, validation call, policy call, and execution call records are persisted."

@@ -36,6 +36,7 @@ class DecisionRecord:
     execution_guard: dict[str, Any] = field(default_factory=dict)
     execution_plan: dict[str, Any] = field(default_factory=dict)
     execution_outcome: dict[str, Any] = field(default_factory=dict)
+    tool_calls: list[dict[str, Any]] = field(default_factory=list)
     hardware_target: dict[str, Any] = field(default_factory=dict)
     mapped_action_summary: list[str] = field(default_factory=list)
     assistant_message: str = ""

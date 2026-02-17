@@ -16,6 +16,7 @@ from robot_brain.execution_guard import ExecutionGuard
 from robot_brain.models import IntentType
 from robot_brain.models import model_to_dict
 from robot_brain.models import PromptRef
+from robot_brain.models import ToolCallRecord
 from robot_brain.models import TurnContext
 from robot_brain.planning import ExecutionPlan
 from robot_brain.planning import build_execution_plan
@@ -93,6 +94,17 @@ class RobotBrainEngine:
         decision.classification_result = classification.intent.value
         decision.classification_confidence = classification.confidence
         decision.reasoning_summary = classification.reasoning_summary
+        decision.tool_calls.append(
+            model_to_dict(
+                ToolCallRecord(
+                    tool_type="llm",
+                    name="intent_classifier",
+                    status="OK",
+                    summary=f"intent={classification.intent.value}",
+                    details={"confidence": classification.confidence},
+                )
+            )
+        )
         self._log(
             event="intent_classified",
             turn=turn,
@@ -142,6 +154,17 @@ class RobotBrainEngine:
             )
         elif classification.intent in {IntentType.ROBOT_ACTION, IntentType.MIXED}:
             generation = self.command_generator.generate(turn.user_input, context)
+            decision.tool_calls.append(
+                model_to_dict(
+                    ToolCallRecord(
+                        tool_type="llm",
+                        name="command_generation",
+                        status="OK",
+                        summary="Generated candidate command payload.",
+                        details={"retries_used": generation.retries_used},
+                    )
+                )
+            )
             decision.prompts.append(
                 PromptRef(
                     prompt_id=generation.prompt.prompt_id,
@@ -151,6 +174,17 @@ class RobotBrainEngine:
             )
             decision.produced_json = generation.payload
             decision.validation_outcome = model_to_dict(generation.validation)
+            decision.tool_calls.append(
+                model_to_dict(
+                    ToolCallRecord(
+                        tool_type="validator",
+                        name="command_schema_v1",
+                        status="VALID" if generation.validation.is_valid else "INVALID",
+                        summary="Validated generated command payload.",
+                        details={"errors": generation.validation.errors},
+                    )
+                )
+            )
             self._log(
                 event="command_validation_result",
                 turn=turn,
@@ -204,6 +238,17 @@ class RobotBrainEngine:
                     commands, policy=_safety_policy_from_profile(self.robot_profile)
                 )
                 decision.safety_outcome = model_to_dict(safety)
+                decision.tool_calls.append(
+                    model_to_dict(
+                        ToolCallRecord(
+                            tool_type="policy",
+                            name="safety_policy",
+                            status="ALLOW" if safety.is_safe else "DENY",
+                            summary="Applied safety policy to validated commands.",
+                            details={"errors": safety.errors},
+                        )
+                    )
+                )
                 self._log(
                     event="safety_policy_evaluated",
                     turn=turn,
@@ -247,6 +292,17 @@ class RobotBrainEngine:
                     )
                 guard = self.execution_guard.evaluate(commands)
                 decision.execution_guard = model_to_dict(guard)
+                decision.tool_calls.append(
+                    model_to_dict(
+                        ToolCallRecord(
+                            tool_type="policy",
+                            name="execution_guard",
+                            status="ALLOW" if guard.is_allowed else "DENY",
+                            summary="Applied cooldown/dedup execution guard.",
+                            details={"kind": guard.kind, "reason": guard.reason},
+                        )
+                    )
+                )
                 self._log(
                     event="execution_guard_evaluated",
                     turn=turn,
@@ -302,6 +358,17 @@ class RobotBrainEngine:
                 execution = _execute_plan(self.executor, plan, dry_run=dry_run)
                 self.execution_guard.mark_executed(commands)
                 decision.execution_outcome = model_to_dict(execution)
+                decision.tool_calls.append(
+                    model_to_dict(
+                        ToolCallRecord(
+                            tool_type="executor",
+                            name=self.executor.__class__.__name__,
+                            status="EXECUTED",
+                            summary="Executed plan through command executor.",
+                            details={"step_count": len(execution.steps), "dry_run": dry_run},
+                        )
+                    )
+                )
                 decision.hardware_target = _build_hardware_target(
                     self.executor,
                     dry_run=dry_run,
@@ -350,6 +417,17 @@ class RobotBrainEngine:
             command_payload = generation.payload
         elif classification.intent == IntentType.SMALLTALK:
             talk = self.smalltalk.respond(turn.user_input, context)
+            decision.tool_calls.append(
+                model_to_dict(
+                    ToolCallRecord(
+                        tool_type="llm",
+                        name="smalltalk_generation",
+                        status="OK",
+                        summary="Generated smalltalk response.",
+                        details={},
+                    )
+                )
+            )
             decision.prompts.append(
                 PromptRef(
                     prompt_id=talk.prompt.prompt_id,

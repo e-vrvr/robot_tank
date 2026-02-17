@@ -74,6 +74,15 @@ class ExecutionOutcome:
     steps: list[ExecutionStepResult] = field(default_factory=list)
 
 
+@dataclass(slots=True)
+class ToolCallRecord:
+    tool_type: str
+    name: str
+    status: str
+    summary: str = ""
+    details: dict[str, Any] = field(default_factory=dict)
+
+
 def model_to_dict(model: Any) -> dict[str, Any]:
     """Convert dataclass model instances into JSON-serializable dictionaries."""
     return asdict(model)
