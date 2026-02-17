@@ -5,6 +5,7 @@ import logging
 from robot_brain.cli import RobotBrainCLI
 from robot_brain.engine import TurnResult
 from robot_brain.models import IntentType
+from robot_brain.providers.fallback import FallbackProviderChain
 from robot_brain.structured_logging import JsonFormatter
 
 
@@ -37,6 +38,8 @@ def test_cli_hardware_status_command() -> None:
     assert keep_running is True
     assert "executor=_FakeExecutor" in output.messages[-1]
     assert "profile=freenove_tank_default" in output.messages[-1]
+    assert "provider=_FakeProvider" in output.messages[-1]
+    assert "provider_healthy=true" in output.messages[-1]
     assert "estop=false" in output.messages[-1]
     assert "dry_run_default=true" in output.messages[-1]
 
@@ -116,6 +119,20 @@ def test_cli_estop_commands_toggle_latch() -> None:
     assert engine.emergency_latch.engaged is False
 
 
+def test_cli_hardware_status_includes_provider_chain_summary() -> None:
+    cli, engine, output, _, _ = _build_cli()
+    engine.classifier.provider = FallbackProviderChain(
+        providers=[
+            ("primary", _FakeUnhealthyProvider()),
+            ("secondary", _FakeProvider()),
+        ]
+    )
+    keep_running = cli.handle_input("/hardware-status")
+    assert keep_running is True
+    assert "provider=FallbackProviderChain" in output.messages[-1]
+    assert "provider_chain=primary:down,secondary:up" in output.messages[-1]
+
+
 def test_cli_logs_incoming_input_and_wake_phrase_events() -> None:
     logger_stream = io.StringIO()
     logger = logging.getLogger("test_cli_ingress_logger")
@@ -160,6 +177,7 @@ class _FakeEngine:
         self.last_user_input = None
         self.executor = _FakeExecutor()
         self.emergency_latch = _FakeEmergencyLatch()
+        self.classifier = _FakeClassifier()
 
     def handle_turn(self, turn, *, dry_run: bool):
         self.last_user_input = turn.user_input
@@ -182,6 +200,21 @@ class _FakeRegistry:
 
 class _FakeExecutor:
     pin_profile = "freenove_tank_default"
+
+
+class _FakeClassifier:
+    def __init__(self) -> None:
+        self.provider = _FakeProvider()
+
+
+class _FakeProvider:
+    def healthcheck(self) -> tuple[bool, str]:
+        return True, "ok"
+
+
+class _FakeUnhealthyProvider:
+    def healthcheck(self) -> tuple[bool, str]:
+        return False, "down"
 
 
 class _FakeEmergencyLatch:

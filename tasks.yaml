@@ -362,7 +362,7 @@
   taskName: "Healthcheck tests"
   description: "Test provider health reporting and status message formatting."
   dependencies: ["T0072"]
-  finished: false
+  finished: true
 - id: "T0074"
   taskName: "Classifier uncertainty support"
   description: "Extend classification parsing to include confidence and enforce low-confidence clarification path."
