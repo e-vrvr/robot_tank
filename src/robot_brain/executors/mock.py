@@ -6,6 +6,7 @@ from typing import Any
 
 from robot_brain.models import ExecutionOutcome
 from robot_brain.models import ExecutionStepResult
+from robot_brain.planning import ExecutionPlan
 
 
 class MockExecutor:
@@ -31,3 +32,6 @@ class MockExecutor:
                     )
                 )
         return ExecutionOutcome(executed=True, dry_run=dry_run, steps=steps)
+
+    def execute_plan(self, plan: ExecutionPlan, dry_run: bool) -> ExecutionOutcome:
+        return self.execute(plan.commands, dry_run=dry_run)

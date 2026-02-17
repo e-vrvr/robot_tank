@@ -17,6 +17,8 @@ from robot_brain.models import IntentType
 from robot_brain.models import model_to_dict
 from robot_brain.models import PromptRef
 from robot_brain.models import TurnContext
+from robot_brain.planning import ExecutionPlan
+from robot_brain.planning import build_execution_plan
 from robot_brain.safety_policy import enforce_safety_policy
 from robot_brain.services.classifier import IntentClassifierService
 from robot_brain.services.command_generation import CommandGenerationService
@@ -156,6 +158,8 @@ class RobotBrainEngine:
 
             if generation.validation.is_valid and generation.payload is not None:
                 commands = generation.payload["commands"]
+                plan = build_execution_plan(generation.payload)
+                decision.execution_plan = model_to_dict(plan)
                 if self.emergency_latch.engaged:
                     assistant_message = (
                         "Emergency stop is engaged. I executed nothing. Use /estop-release to enable actions."
@@ -288,7 +292,7 @@ class RobotBrainEngine:
                     message="Parsed validated command list.",
                     details={"commands": commands, "command_count": len(commands)},
                 )
-                execution = self.executor.execute(commands, dry_run=dry_run)
+                execution = _execute_plan(self.executor, plan, dry_run=dry_run)
                 self.execution_guard.mark_executed(commands)
                 decision.execution_outcome = model_to_dict(execution)
                 decision.hardware_target = _build_hardware_target(
@@ -434,3 +438,12 @@ def _build_mapped_action_summary(steps: list[Any]) -> list[str]:
             if isinstance(value, str):
                 summary.append(value)
     return summary
+
+
+def _execute_plan(
+    executor: CommandExecutor, plan: ExecutionPlan, *, dry_run: bool
+):
+    execute_plan = getattr(executor, "execute_plan", None)
+    if callable(execute_plan):
+        return execute_plan(plan, dry_run=dry_run)
+    return executor.execute(plan.commands, dry_run=dry_run)

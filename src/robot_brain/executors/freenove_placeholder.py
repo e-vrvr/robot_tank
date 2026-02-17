@@ -8,6 +8,7 @@ from typing import Any
 from robot_brain.executors.freenove_mapping import map_commands_to_freenove_operations
 from robot_brain.models import ExecutionOutcome
 from robot_brain.models import ExecutionStepResult
+from robot_brain.planning import ExecutionPlan
 
 
 class FreenovePlaceholderExecutor:
@@ -50,6 +51,9 @@ class FreenovePlaceholderExecutor:
                 )
             )
         return ExecutionOutcome(executed=True, dry_run=dry_run, steps=steps)
+
+    def execute_plan(self, plan: ExecutionPlan, dry_run: bool) -> ExecutionOutcome:
+        return self.execute(plan.commands, dry_run=dry_run)
 
     def _log(self, event: str, details: dict[str, Any]) -> None:
         if self.logger is None:

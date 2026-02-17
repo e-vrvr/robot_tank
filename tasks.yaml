@@ -407,7 +407,7 @@
   taskName: "Plan object split"
   description: "Introduce execution plan object built from validated command payload before executor call."
   dependencies: ["T0081"]
-  finished: false
+  finished: true
 - id: "T0083"
   taskName: "Plan object tests"
   description: "Test plan construction and executor consumption without raw payload mutation."
