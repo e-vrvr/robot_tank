@@ -457,7 +457,7 @@
   taskName: "Trace command tests"
   description: "Test trace toggling and last-trace rendering behavior."
   dependencies: ["T0091"]
-  finished: false
+  finished: true
 - id: "T0093"
   taskName: "Prompt lint tool"
   description: "Add prompt lint checks for headers, ids, versions, and required markers."

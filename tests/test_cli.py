@@ -136,6 +136,31 @@ def test_cli_replay_calls_service_and_prints_outcome() -> None:
     assert "Replay execution outcome" in output.messages[-1]
 
 
+def test_cli_trace_usage_validation() -> None:
+    cli, _, output, _, _ = _build_cli()
+    keep_running = cli.handle_input("/trace maybe")
+    assert keep_running is True
+    assert output.messages[-1] == "Usage: /trace on|off"
+
+
+def test_cli_trace_toggle_and_trace_last_output() -> None:
+    cli, _, output, _, _ = _build_cli()
+    assert cli.handle_input("/trace-last") is True
+    assert output.messages[-1] == "No trace captured yet."
+
+    assert cli.handle_input("/trace on") is True
+    assert output.messages[-1] == "Trace enabled."
+    assert cli.handle_input("move forward 30cm") is True
+    assert any(message.startswith("[trace] ") for message in output.messages)
+
+    assert cli.handle_input("/trace-last") is True
+    assert '"turn_id"' in output.messages[-1]
+    assert '"normalized_input"' in output.messages[-1]
+
+    assert cli.handle_input("/trace off") is True
+    assert output.messages[-1] == "Trace disabled."
+
+
 def test_cli_hardware_status_includes_provider_chain_summary() -> None:
     cli, engine, output, _, _ = _build_cli()
     engine.classifier.provider = FallbackProviderChain(
