@@ -8,10 +8,10 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0086` Tool call record model.
+- `T0087` Tool call record tests.
 
 ## Next Selected Task
-- `T0087` Tool call record tests.
+- `T0088` Replay service.
 - Why next: it is the lowest-id unfinished task with satisfied dependencies.
 
 ## What Works
@@ -85,6 +85,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added `RobotProfile` abstraction and profile lookup, wired profile selection in bootstrap/config, and applied profile-derived safety limits in engine checks.
 - Added profile lookup/config tests, CLI status profile assertion, and engine test proving profile-specific safety constraints affect execution decisions.
 - Added `ToolCallRecord` model and persisted step-level tool call entries in decision records (classifier, generation, validator, policy, guard, executor/smalltalk).
+- Added engine audit assertions verifying persisted tool-call traces for smalltalk and action execution paths.
 
 ## Known Issues / Open Questions
 - `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.

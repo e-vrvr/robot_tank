@@ -35,6 +35,9 @@ def test_engine_smalltalk_path_writes_audit(tmp_path: Path) -> None:
     assert result.command_payload is None
     assert sink.records[0]["final_decision"] == "SMALLTALK_RESPONSE"
     assert sink.records[0]["classification_result"] == "SMALLTALK"
+    tool_names = [item["name"] for item in sink.records[0]["tool_calls"]]
+    assert "intent_classifier" in tool_names
+    assert "smalltalk_generation" in tool_names
 
 
 def test_engine_action_path_executes_dry_run(tmp_path: Path) -> None:
@@ -58,6 +61,13 @@ def test_engine_action_path_executes_dry_run(tmp_path: Path) -> None:
     assert sink.records[0]["hardware_target"]["executor"] == "MockExecutor"
     assert sink.records[0]["hardware_target"]["dry_run"] is True
     assert "MOVE" in sink.records[0]["mapped_action_summary"]
+    tool_names = [item["name"] for item in sink.records[0]["tool_calls"]]
+    assert "intent_classifier" in tool_names
+    assert "command_generation" in tool_names
+    assert "command_schema_v1" in tool_names
+    assert "safety_policy" in tool_names
+    assert "execution_guard" in tool_names
+    assert "MockExecutor" in tool_names
 
 
 def test_engine_refuses_when_commands_stay_invalid(tmp_path: Path) -> None:
