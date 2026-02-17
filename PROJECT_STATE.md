@@ -8,11 +8,11 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0099` README contract tests update.
+- `T0100` Final verification and state snapshot.
 
 ## Next Selected Task
-- `T0100` Final verification and state snapshot.
-- Why next: it is the lowest-id unfinished task with satisfied dependencies.
+- None. All tasks in `tasks.yaml` are currently marked finished.
+- Why next: no unfinished runnable tasks remain.
 
 ## What Works
 - Core package scaffold and import smoke test.
@@ -98,6 +98,11 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added eval runner tests for fixture loading and pass/fail aggregation.
 - Updated README and architecture docs for safety layers, replay/trace commands, prompt lint, capability registry, and golden eval workflows.
 - Updated README/architecture contract tests to assert new commands, modules, and diagram references.
+- Final verification snapshot:
+  - `python3 -m compileall -q src tests` (passed)
+  - `PYTHONPATH=src python3 -m robot_brain.prompt_lint` (passed)
+  - `PYTHONPATH=src python3 -m robot_brain.eval_runner` (passed, `total=7 passed=7 failed=0`)
+  - `python3 -m pytest -q` (failed: pytest missing)
 
 ## Known Issues / Open Questions
 - `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.
@@ -108,6 +113,9 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Create virtual env: `python3 -m venv .venv`
 - Activate: `. .venv/bin/activate`
 - Run tests (when pytest is available): `python -m pytest -q`
+- Prompt lint: `PYTHONPATH=src python3 -m robot_brain.prompt_lint`
+- Run evals: `PYTHONPATH=src python3 -m robot_brain.eval_runner`
+- Full verify (when pytest is available): `make verify`
 - Syntax check: `python3 -m compileall -q src tests`
 - Run CLI without install: `PYTHONPATH=src python3 -m robot_brain.cli`
 - Run CLI with explicit Ollama model override:
@@ -122,16 +130,20 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
   - `python3 - <<'PY' import yaml ...` -> `No module named 'yaml'`
   - `python3 -m robot_brain.cli` -> `ModuleNotFoundError: No module named 'robot_brain'` when package not installed/PYTHONPATH unset
   - `python3 -m pytest -q` -> `/opt/homebrew/opt/python@3.14/bin/python3.14: No module named pytest`
+  - `PYTHONPATH=src python3 -m robot_brain.prompt_lint` initially failed with import error:
+    - `ImportError: cannot import name 'parse_prompt_template' from 'robot_brain.prompt_loader'`
 - Exact error output:
   - `ERROR: Could not find a version that satisfies the requirement pytest (from versions: none)`
   - `ERROR: No matching distribution found for pytest`
   - `ModuleNotFoundError: No module named 'yaml'`
   - `ModuleNotFoundError: No module named 'robot_brain'`
   - `/opt/homebrew/opt/python@3.14/bin/python3.14: No module named pytest`
+  - `ImportError: cannot import name 'parse_prompt_template' from 'robot_brain.prompt_loader'`
 - Suspected causes:
   - Environment has no preinstalled `pytest`/`PyYAML`.
   - Outbound network access to package index is unavailable.
   - Running module directly requires install (`pip install -e .`) or `PYTHONPATH=src`.
+  - Prompt lint module referenced a renamed loader function (fixed in `T0100` by using `load_prompt_file`).
 - Immediate next debugging steps (tiny):
-  - Continue implementing tasks with pytest tests committed.
-  - Keep test/run commands documented for execution when dependencies are available.
+  - Install `pytest` in an online environment and run `make verify`.
+  - Confirm Freenove board-revision GPIO mapping before real hardware executor implementation.

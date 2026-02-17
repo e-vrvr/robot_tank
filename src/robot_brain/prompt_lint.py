@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
-from robot_brain.prompt_loader import parse_prompt_template
+from robot_brain.prompt_loader import load_prompt_file
 
 _REQUIRED_PROMPTS = {
     "intent_classification": "INTENT_CLASSIFICATION",
@@ -41,7 +41,7 @@ def lint_prompts(prompts_dir: str | Path) -> PromptLintResult:
     templates = []
     for file_path in _iter_prompt_files(root):
         try:
-            template = parse_prompt_template(file_path)
+            template = load_prompt_file(file_path)
         except Exception as exc:  # noqa: BLE001
             result.issues.append(
                 PromptLintIssue(path=str(file_path), message=f"Parse failed: {exc}")
