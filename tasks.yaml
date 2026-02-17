@@ -352,7 +352,7 @@
   taskName: "Provider fallback tests"
   description: "Add tests for provider fallback success and total-failure propagation."
   dependencies: ["T0070"]
-  finished: false
+  finished: true
 - id: "T0072"
   taskName: "Provider healthcheck snapshot"
   description: "Add provider health probe utility and expose status in CLI hardware/provider status output."

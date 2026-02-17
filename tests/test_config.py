@@ -19,6 +19,9 @@ def test_load_env_file_parses_key_value_lines(tmp_path: Path) -> None:
 def test_runtime_config_defaults_when_files_missing(tmp_path: Path, monkeypatch) -> None:
     for key in (
         "RB_PROVIDER_KIND",
+        "RB_PROVIDER_FALLBACK_ENABLED",
+        "RB_PROVIDER_FALLBACK_KIND",
+        "RB_PROVIDER_TIMEOUT_SECONDS",
         "RB_DRY_RUN_DEFAULT",
         "RB_MAX_HISTORY_MESSAGES",
         "RB_TEMPERATURE",
@@ -41,6 +44,9 @@ def test_runtime_config_defaults_when_files_missing(tmp_path: Path, monkeypatch)
         config_path=tmp_path / "missing.toml", env_path=tmp_path / ".env"
     )
     assert config.provider_kind == "ollama"
+    assert config.provider_fallback_enabled is True
+    assert config.provider_fallback_kind == "local"
+    assert config.provider_timeout_seconds == 30
     assert config.dry_run_default is True
     assert config.audit_jsonl_path == "logs/decisions.jsonl"
     assert config.ollama_base_url == "http://localhost:11434"
@@ -61,6 +67,9 @@ def test_runtime_config_toml_then_env_override(tmp_path: Path, monkeypatch) -> N
             "temperature = 0.3\n"
             "[provider]\n"
             "kind = \"openai\"\n"
+            "fallback_enabled = false\n"
+            "fallback_kind = \"local\"\n"
+            "timeout_seconds = 15\n"
             "openai_model = \"gpt-x\"\n"
             "[audit]\n"
             "jsonl_path = \"logs/custom.jsonl\"\n"
@@ -77,11 +86,15 @@ def test_runtime_config_toml_then_env_override(tmp_path: Path, monkeypatch) -> N
     env_file.write_text("RB_PROVIDER_KIND=local\nRB_DRY_RUN_DEFAULT=true\n", encoding="utf-8")
 
     monkeypatch.delenv("RB_PROVIDER_KIND", raising=False)
+    monkeypatch.delenv("RB_PROVIDER_FALLBACK_ENABLED", raising=False)
     monkeypatch.delenv("RB_DRY_RUN_DEFAULT", raising=False)
     monkeypatch.delenv("OLLAMA_MODEL", raising=False)
 
     config = load_runtime_config(config_path=config_file, env_path=env_file)
     assert config.provider_kind == "local"
+    assert config.provider_fallback_enabled is False
+    assert config.provider_fallback_kind == "local"
+    assert config.provider_timeout_seconds == 15
     assert config.dry_run_default is True
     assert config.max_history_messages == 5
     assert config.openai_model == "gpt-x"

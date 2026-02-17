@@ -3,6 +3,7 @@ from robot_brain.app import build_provider
 from robot_brain.config import RuntimeConfig
 from robot_brain.executors.freenove_placeholder import FreenovePlaceholderExecutor
 from robot_brain.executors.mock import MockExecutor
+from robot_brain.providers.fallback import FallbackProviderChain
 from robot_brain.providers.local_rule_based import LocalRuleBasedProvider
 from robot_brain.providers.ollama import OllamaProvider
 from robot_brain.providers.openai_compatible import OpenAICompatibleProvider
@@ -21,9 +22,11 @@ def test_build_provider_ollama_mode() -> None:
         ollama_model="llama3.1:8b",
     )
     provider = build_provider(config)
-    assert isinstance(provider, OllamaProvider)
-    assert provider.base_url == "http://localhost:11434"
-    assert provider.model == "llama3.1:8b"
+    assert isinstance(provider, FallbackProviderChain)
+    assert provider.providers[0][0] == "ollama"
+    assert isinstance(provider.providers[0][1], OllamaProvider)
+    assert provider.providers[1][0] == "local"
+    assert isinstance(provider.providers[1][1], LocalRuleBasedProvider)
 
 
 def test_build_provider_openai_mode() -> None:
@@ -34,9 +37,22 @@ def test_build_provider_openai_mode() -> None:
         openai_api_key="test-key",
     )
     provider = build_provider(config)
-    assert isinstance(provider, OpenAICompatibleProvider)
-    assert provider.base_url == "https://example.local"
-    assert provider.model == "model-x"
+    assert isinstance(provider, FallbackProviderChain)
+    assert provider.providers[0][0] == "openai"
+    assert isinstance(provider.providers[0][1], OpenAICompatibleProvider)
+    assert provider.providers[1][0] == "local"
+    assert isinstance(provider.providers[1][1], LocalRuleBasedProvider)
+
+
+def test_build_provider_can_disable_fallback_chain() -> None:
+    config = RuntimeConfig(
+        provider_kind="ollama",
+        provider_fallback_enabled=False,
+        ollama_base_url="http://localhost:11434",
+        ollama_model="llama3.1:8b",
+    )
+    provider = build_provider(config)
+    assert isinstance(provider, OllamaProvider)
 
 
 def test_build_executor_defaults_to_mock() -> None:
