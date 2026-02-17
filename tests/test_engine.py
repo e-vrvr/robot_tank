@@ -271,6 +271,28 @@ def test_engine_requests_clarification_for_low_confidence_action(tmp_path: Path)
     assert sink.records[0]["classification_confidence"] == 0.2
 
 
+def test_engine_requests_clarification_for_ambiguous_mixed_input(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = _AmbiguousMixedProvider()
+    sink = _InMemoryAuditSink()
+    engine = _build_engine(provider=provider, registry=registry, sink=sink)
+
+    result = engine.handle_turn(
+        TurnContext(
+            session_id="s1",
+            turn_id="t14",
+            user_input="maybe move forward 20cm or tell me a joke",
+        ),
+        dry_run=True,
+    )
+
+    assert result.intent == IntentType.MIXED
+    assert result.command_payload is None
+    assert result.execution_outcome is None
+    assert "request seems ambiguous" in result.assistant_message.lower()
+    assert sink.records[0]["final_decision"] == "REQUEST_CLARIFICATION_AMBIGUOUS"
+
+
 def _build_engine(
     provider,
     registry: PromptRegistry,
@@ -430,3 +452,21 @@ class _LowConfidenceActionProvider:
                 model="low-confidence-provider",
             )
         raise AssertionError("Low-confidence action path must not call command generation.")
+
+
+class _AmbiguousMixedProvider:
+    def complete(self, *, prompt: str, user_input: str, context, temperature: float):
+        _ = (user_input, context, temperature)
+        prompt_upper = prompt.upper()
+        if "INTENT_CLASSIFICATION" in prompt_upper:
+            return LLMResponse(
+                text=json.dumps(
+                    {
+                        "intent": "MIXED",
+                        "reasoning_summary": "Contains both social and action wording.",
+                        "confidence": 0.95,
+                    }
+                ),
+                model="ambiguous-mixed-provider",
+            )
+        raise AssertionError("Ambiguous mixed path must not call command generation.")

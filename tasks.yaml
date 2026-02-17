@@ -382,7 +382,7 @@
   taskName: "Clarification flow tests"
   description: "Add tests covering ambiguous mixed inputs and clarification prompts."
   dependencies: ["T0076"]
-  finished: false
+  finished: true
 - id: "T0078"
   taskName: "Capability registry"
   description: "Add capability registry abstraction for command families and route schema validation through registered capability."
