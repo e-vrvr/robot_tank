@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from uuid import uuid4
 
 from robot_brain.adapters.text import TextInputAdapter
@@ -45,11 +46,14 @@ class RobotBrainCLI:
         self.logger = logger
         self._turn_counter = 0
         self._meta_counter = 0
+        self._trace_enabled = False
+        self._last_trace: dict[str, object] | None = None
 
     def run(self) -> None:
         self.output_adapter.write(
             "Robot Brain ready. Commands: /help, /reload-prompts, /hardware-status, "
-            "/robot-name, /set-robot-name <name>, /estop, /estop-release, /replay <turn_id>, /quit"
+            "/robot-name, /set-robot-name <name>, /estop, /estop-release, "
+            "/replay <turn_id>, /trace on|off, /trace-last, /quit"
         )
         running = True
         while running:
@@ -63,7 +67,8 @@ class RobotBrainCLI:
         if user_input == "/help":
             self.output_adapter.write(
                 "Available commands: /help, /reload-prompts, /hardware-status, "
-                "/robot-name, /set-robot-name <name>, /estop, /estop-release, /replay <turn_id>, /quit. "
+                "/robot-name, /set-robot-name <name>, /estop, /estop-release, "
+                "/replay <turn_id>, /trace on|off, /trace-last, /quit. "
                 "Any other text is sent to the robot brain."
             )
             return True
@@ -144,6 +149,27 @@ class RobotBrainCLI:
                 )
             return True
 
+        if user_input.startswith("/trace"):
+            _, _, mode = user_input.partition(" ")
+            mode = mode.strip().lower()
+            if mode == "on":
+                self._trace_enabled = True
+                self.output_adapter.write("Trace enabled.")
+                return True
+            if mode == "off":
+                self._trace_enabled = False
+                self.output_adapter.write("Trace disabled.")
+                return True
+            self.output_adapter.write("Usage: /trace on|off")
+            return True
+
+        if user_input == "/trace-last":
+            if self._last_trace is None:
+                self.output_adapter.write("No trace captured yet.")
+                return True
+            self.output_adapter.write(json.dumps(self._last_trace, ensure_ascii=True))
+            return True
+
         if user_input in {"/quit", "/exit"}:
             self.output_adapter.write("Bye.")
             return False
@@ -179,6 +205,19 @@ class RobotBrainCLI:
             turn=_make_turn(self.session_id, turn_id, normalized_input),
             dry_run=self.dry_run_default,
         )
+        self._last_trace = {
+            "turn_id": turn_id,
+            "raw_input": user_input,
+            "normalized_input": normalized_input,
+            "intent": result.intent.value,
+            "assistant_message": result.assistant_message,
+            "command_payload": result.command_payload,
+            "execution_outcome": result.execution_outcome,
+        }
+        if self._trace_enabled:
+            self.output_adapter.write(
+                f"[trace] {json.dumps(self._last_trace, ensure_ascii=True)}"
+            )
         self._print_result(result)
         return True
 

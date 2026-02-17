@@ -452,7 +452,7 @@
   taskName: "Trace commands"
   description: "Add `/trace on|off` and `/trace-last` commands to show detailed decision/flow trace."
   dependencies: ["T0090"]
-  finished: false
+  finished: true
 - id: "T0092"
   taskName: "Trace command tests"
   description: "Test trace toggling and last-trace rendering behavior."
