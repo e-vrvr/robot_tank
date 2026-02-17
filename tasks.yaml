@@ -442,7 +442,7 @@
   taskName: "Replay CLI command"
   description: "Add `/replay <turn_id>` CLI command using replay service and output replay summary."
   dependencies: ["T0088"]
-  finished: false
+  finished: true
 - id: "T0090"
   taskName: "Replay tests"
   description: "Add tests for replay lookup success/failure and dry-run execution behavior."

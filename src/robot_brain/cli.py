@@ -14,6 +14,7 @@ from robot_brain.interfaces import InputAdapter
 from robot_brain.interfaces import OutputAdapter
 from robot_brain.provider_health import provider_health_snapshot
 from robot_brain.prompt_registry import PromptRegistry
+from robot_brain.replay import DecisionReplayService
 from robot_brain.robot_identity import RobotIdentityStore
 from robot_brain.structured_logging import log_event
 from robot_brain.wake_phrase import parse_wake_phrase
@@ -28,6 +29,7 @@ class RobotBrainCLI:
         engine: RobotBrainEngine,
         prompt_registry: PromptRegistry,
         robot_identity_store: RobotIdentityStore,
+        replay_service: DecisionReplayService | None = None,
         session_id: str,
         dry_run_default: bool,
         logger=None,
@@ -37,6 +39,7 @@ class RobotBrainCLI:
         self.engine = engine
         self.prompt_registry = prompt_registry
         self.robot_identity_store = robot_identity_store
+        self.replay_service = replay_service
         self.session_id = session_id
         self.dry_run_default = dry_run_default
         self.logger = logger
@@ -46,7 +49,7 @@ class RobotBrainCLI:
     def run(self) -> None:
         self.output_adapter.write(
             "Robot Brain ready. Commands: /help, /reload-prompts, /hardware-status, "
-            "/robot-name, /set-robot-name <name>, /estop, /estop-release, /quit"
+            "/robot-name, /set-robot-name <name>, /estop, /estop-release, /replay <turn_id>, /quit"
         )
         running = True
         while running:
@@ -60,7 +63,7 @@ class RobotBrainCLI:
         if user_input == "/help":
             self.output_adapter.write(
                 "Available commands: /help, /reload-prompts, /hardware-status, "
-                "/robot-name, /set-robot-name <name>, /estop, /estop-release, /quit. "
+                "/robot-name, /set-robot-name <name>, /estop, /estop-release, /replay <turn_id>, /quit. "
                 "Any other text is sent to the robot brain."
             )
             return True
@@ -122,6 +125,23 @@ class RobotBrainCLI:
                 details={},
                 meta_index=self._meta_counter,
             )
+            return True
+
+        if user_input.startswith("/replay"):
+            _, _, turn_id_raw = user_input.partition(" ")
+            turn_id = turn_id_raw.strip()
+            if not turn_id:
+                self.output_adapter.write("Usage: /replay <turn_id>")
+                return True
+            if self.replay_service is None:
+                self.output_adapter.write("Replay service is not configured.")
+                return True
+            replay_result = self.replay_service.replay_turn(turn_id)
+            self.output_adapter.write(replay_result.message)
+            if replay_result.execution_outcome is not None:
+                self.output_adapter.write(
+                    f"Replay execution outcome: {replay_result.execution_outcome}"
+                )
             return True
 
         if user_input in {"/quit", "/exit"}:
@@ -234,12 +254,17 @@ def _make_turn(session_id: str, turn_id: str, user_input: str):
 def main() -> None:
     config = load_runtime_config()
     engine, prompt_registry = build_engine_and_registry(config)
+    replay_service = DecisionReplayService(
+        audit_jsonl_path=config.audit_jsonl_path,
+        executor=engine.executor,
+    )
     cli = RobotBrainCLI(
         input_adapter=TextInputAdapter(),
         output_adapter=TextOutputAdapter(),
         engine=engine,
         prompt_registry=prompt_registry,
         robot_identity_store=RobotIdentityStore(),
+        replay_service=replay_service,
         session_id=f"session-{uuid4().hex[:8]}",
         dry_run_default=config.dry_run_default,
         logger=engine.logger,
