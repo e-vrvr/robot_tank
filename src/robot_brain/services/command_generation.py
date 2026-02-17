@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from robot_brain.command_schema import parse_and_validate_command_list
+from robot_brain.capability_registry import CapabilityRegistry
 from robot_brain.interfaces import LLMProvider
 from robot_brain.models import LLMResponse
 from robot_brain.models import ValidationOutcome
@@ -28,6 +28,8 @@ class CommandGenerationService:
         *,
         provider: LLMProvider,
         prompt_registry: PromptRegistry,
+        capability_registry: CapabilityRegistry | None = None,
+        capability_id: str = "COMMAND_LIST",
         generation_prompt_id: str = "command_generation",
         fix_prompt_id: str = "fix_invalid_json",
         temperature: float = 0.0,
@@ -35,6 +37,8 @@ class CommandGenerationService:
     ) -> None:
         self.provider = provider
         self.prompt_registry = prompt_registry
+        self.capability_registry = capability_registry or CapabilityRegistry.with_defaults()
+        self.capability_id = capability_id
         self.generation_prompt_id = generation_prompt_id
         self.fix_prompt_id = fix_prompt_id
         self.temperature = temperature
@@ -50,7 +54,9 @@ class CommandGenerationService:
             context=context,
             temperature=self.temperature,
         )
-        payload, validation = parse_and_validate_command_list(response.text)
+        payload, validation = self.capability_registry.parse_and_validate(
+            self.capability_id, response.text
+        )
         retries_used = 0
         if validation.is_valid:
             return CommandGenerationResult(
@@ -79,7 +85,9 @@ class CommandGenerationService:
                 context=context,
                 temperature=self.temperature,
             )
-            payload, validation = parse_and_validate_command_list(current_response.text)
+            payload, validation = self.capability_registry.parse_and_validate(
+                self.capability_id, current_response.text
+            )
             current_prompt = fix_prompt
 
         return CommandGenerationResult(

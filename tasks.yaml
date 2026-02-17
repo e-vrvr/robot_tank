@@ -387,7 +387,7 @@
   taskName: "Capability registry"
   description: "Add capability registry abstraction for command families and route schema validation through registered capability."
   dependencies: ["T0077"]
-  finished: false
+  finished: true
 - id: "T0079"
   taskName: "Capability registry tests"
   description: "Add tests for registration, lookup, and missing capability refusal."
