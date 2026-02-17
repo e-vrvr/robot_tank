@@ -402,7 +402,7 @@
   taskName: "Schema version tests"
   description: "Add tests for accepted V1 and rejected unsupported schema versions."
   dependencies: ["T0080"]
-  finished: false
+  finished: true
 - id: "T0082"
   taskName: "Plan object split"
   description: "Introduce execution plan object built from validated command payload before executor call."

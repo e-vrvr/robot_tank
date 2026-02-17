@@ -80,3 +80,27 @@ def test_parse_and_validate_round_trip_valid_json() -> None:
     payload, outcome = parse_and_validate_command_list(raw)
     assert payload is not None
     assert outcome.is_valid is True
+    assert payload["schema_version"] == "1.0"
+
+
+def test_validate_accepts_supported_schema_version() -> None:
+    payload = {
+        "schema_version": "1.0",
+        "type": "COMMAND_LIST",
+        "commands": [{"cmd": "STOP"}],
+        "assistant_message": "ok",
+    }
+    outcome = validate_command_list_payload(payload)
+    assert outcome.is_valid is True
+
+
+def test_validate_rejects_unsupported_schema_version() -> None:
+    payload = {
+        "schema_version": "2.0",
+        "type": "COMMAND_LIST",
+        "commands": [{"cmd": "STOP"}],
+        "assistant_message": "ok",
+    }
+    outcome = validate_command_list_payload(payload)
+    assert outcome.is_valid is False
+    assert any("schema_version" in error for error in outcome.errors)
