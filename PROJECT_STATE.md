@@ -8,10 +8,10 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0092` Trace command tests.
+- `T0093` Prompt lint tool.
 
 ## Next Selected Task
-- `T0093` Prompt lint tool.
+- `T0094` Prompt lint tests and make target.
 - Why next: it is the lowest-id unfinished task with satisfied dependencies.
 
 ## What Works
@@ -91,6 +91,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added replay service tests (not-found, valid replay dry-run, invalid payload skip) and CLI replay command tests.
 - Added `/trace on|off` and `/trace-last` commands with per-turn trace snapshots in CLI.
 - Added CLI trace tests for usage validation, toggle behavior, no-trace state, and `/trace-last` rendering.
+- Added prompt lint tool module with parse checks, duplicate-id checks, required prompt IDs, and required marker validation.
 
 ## Known Issues / Open Questions
 - `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.

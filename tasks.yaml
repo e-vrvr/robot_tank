@@ -462,7 +462,7 @@
   taskName: "Prompt lint tool"
   description: "Add prompt lint checks for headers, ids, versions, and required markers."
   dependencies: ["T0092"]
-  finished: false
+  finished: true
 - id: "T0094"
   taskName: "Prompt lint tests and make target"
   description: "Add tests for prompt lint and `make verify` target including lint/compile/test hooks."
