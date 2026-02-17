@@ -477,7 +477,7 @@
   taskName: "Eval runner"
   description: "Add deterministic eval runner command to execute golden fixtures against provider abstraction."
   dependencies: ["T0095"]
-  finished: false
+  finished: true
 - id: "T0097"
   taskName: "Eval runner tests"
   description: "Add tests for fixture loading, comparison, and summarized pass/fail output."

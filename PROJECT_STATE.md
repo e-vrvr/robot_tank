@@ -8,10 +8,10 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0095` Golden eval fixtures.
+- `T0096` Eval runner.
 
 ## Next Selected Task
-- `T0096` Eval runner.
+- `T0097` Eval runner tests.
 - Why next: it is the lowest-id unfinished task with satisfied dependencies.
 
 ## What Works
@@ -94,6 +94,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added prompt lint tool module with parse checks, duplicate-id checks, required prompt IDs, and required marker validation.
 - Added prompt lint test coverage and `make verify` target (prompt lint + compile + pytest hooks) with contract test.
 - Added golden eval fixtures for intent classification and command generation under `evals/fixtures`.
+- Added deterministic eval runner module executing intent/command golden fixtures and producing pass/fail summary output.
 
 ## Known Issues / Open Questions
 - `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.
