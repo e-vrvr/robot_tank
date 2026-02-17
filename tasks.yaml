@@ -367,7 +367,7 @@
   taskName: "Classifier uncertainty support"
   description: "Extend classification parsing to include confidence and enforce low-confidence clarification path."
   dependencies: ["T0073"]
-  finished: false
+  finished: true
 - id: "T0075"
   taskName: "Uncertainty handling tests"
   description: "Add tests for low-confidence classification forcing clarification instead of execution."

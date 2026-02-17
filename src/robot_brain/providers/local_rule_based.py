@@ -49,7 +49,7 @@ def _detect_prompt_mode(prompt: str) -> str:
     return "SMALLTALK"
 
 
-def _classify_intent(user_input: str) -> dict[str, str]:
+def _classify_intent(user_input: str) -> dict[str, object]:
     text = user_input.lower()
     action_words = (
         "move",
@@ -67,13 +67,16 @@ def _classify_intent(user_input: str) -> dict[str, str]:
     ):
         intent = "MIXED"
         reason = "Input includes both social and robot action language."
+        confidence = 0.7
     elif any(word in text for word in action_words):
         intent = "ROBOT_ACTION"
         reason = "Input primarily requests robot movement or action."
+        confidence = 0.9
     else:
         intent = "SMALLTALK"
         reason = "Input is conversational and does not request robot movement."
-    return {"intent": intent, "reasoning_summary": reason}
+        confidence = 0.9
+    return {"intent": intent, "reasoning_summary": reason, "confidence": confidence}
 
 
 def _generate_command_list(user_input: str) -> dict[str, object]:

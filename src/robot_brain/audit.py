@@ -27,6 +27,7 @@ class DecisionRecord:
     temperature: float = 0.0
     token_usage: dict[str, int | None] = field(default_factory=dict)
     classification_result: str = ""
+    classification_confidence: float | None = None
     reasoning_summary: str = ""
     final_decision: str = ""
     produced_json: dict[str, Any] | None = None

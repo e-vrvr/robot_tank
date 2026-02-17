@@ -22,6 +22,8 @@ from robot_brain.services.command_generation import CommandGenerationService
 from robot_brain.services.smalltalk import SmalltalkService
 from robot_brain.structured_logging import log_event
 
+_MIN_ACTION_CONFIDENCE = 0.6
+
 
 @dataclass(slots=True)
 class TurnResult:
@@ -81,6 +83,7 @@ class RobotBrainEngine:
         )
         decision.model = classifier_response.model
         decision.classification_result = classification.intent.value
+        decision.classification_confidence = classification.confidence
         decision.reasoning_summary = classification.reasoning_summary
         self._log(
             event="intent_classified",
@@ -88,11 +91,33 @@ class RobotBrainEngine:
             message="Intent classified.",
             details={
                 "intent": classification.intent.value,
+                "confidence": classification.confidence,
                 "reasoning_summary": classification.reasoning_summary,
             },
         )
 
-        if classification.intent in {IntentType.ROBOT_ACTION, IntentType.MIXED}:
+        if (
+            classification.intent in {IntentType.ROBOT_ACTION, IntentType.MIXED}
+            and classification.confidence < _MIN_ACTION_CONFIDENCE
+        ):
+            assistant_message = (
+                "I am not confident enough to execute that safely. "
+                "Please clarify the action in explicit command terms."
+            )
+            decision.final_decision = "REQUEST_CLARIFICATION_LOW_CONFIDENCE"
+            usage = classifier_response.usage
+            command_payload = None
+            execution_outcome = None
+            self._log(
+                event="low_confidence_clarification_requested",
+                turn=turn,
+                message="Low-confidence action classification requested clarification.",
+                details={
+                    "confidence": classification.confidence,
+                    "threshold": _MIN_ACTION_CONFIDENCE,
+                },
+            )
+        elif classification.intent in {IntentType.ROBOT_ACTION, IntentType.MIXED}:
             generation = self.command_generator.generate(turn.user_input, context)
             decision.prompts.append(
                 PromptRef(

@@ -8,10 +8,10 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0073` Healthcheck tests.
+- `T0074` Classifier uncertainty support.
 
 ## Next Selected Task
-- `T0074` Classifier uncertainty support.
+- `T0075` Uncertainty handling tests.
 - Why next: it is the lowest-id unfinished task with satisfied dependencies.
 
 ## What Works
@@ -72,6 +72,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added provider fallback tests plus bootstrap/config test updates for fallback-enabled defaults and disabled-fallback mode.
 - Added provider health probing utility, provider-specific healthcheck hooks, and provider health display in `/hardware-status`.
 - Added health snapshot unit tests and CLI hardware-status format tests for single and fallback provider modes.
+- Added classifier confidence parsing and low-confidence action clarification gate (`REQUEST_CLARIFICATION_LOW_CONFIDENCE`) before command generation.
 
 ## Known Issues / Open Questions
 - `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.

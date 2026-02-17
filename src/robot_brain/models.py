@@ -51,6 +51,7 @@ class LLMResponse:
 class ClassificationResult:
     intent: IntentType
     reasoning_summary: str
+    confidence: float = 1.0
 
 
 @dataclass(slots=True)
