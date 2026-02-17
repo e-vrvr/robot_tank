@@ -73,6 +73,11 @@ class OpenAICompatibleProvider:
             raw=response_data,
         )
 
+    def healthcheck(self) -> tuple[bool, str]:
+        if not self.api_key:
+            return False, "OPENAI_API_KEY missing."
+        return True, "API key configured."
+
 
 def _extract_content(response_data: dict[str, Any]) -> str:
     choices = response_data.get("choices", [])

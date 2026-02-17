@@ -12,6 +12,9 @@ from robot_brain.models import LLMUsage
 class LocalRuleBasedProvider:
     model_name = "local-rule-v1"
 
+    def healthcheck(self) -> tuple[bool, str]:
+        return True, "Local rule-based provider ready."
+
     def complete(
         self,
         *,

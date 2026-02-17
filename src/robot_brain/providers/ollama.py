@@ -74,6 +74,19 @@ class OllamaProvider:
             raw=data,
         )
 
+    def healthcheck(self) -> tuple[bool, str]:
+        req = request.Request(
+            url=f"{self.base_url}/api/tags",
+            method="GET",
+        )
+        try:
+            with request.urlopen(req, timeout=min(self.timeout_seconds, 5)) as resp:
+                if getattr(resp, "status", 200) >= 400:
+                    return False, f"Ollama health endpoint returned status {resp.status}."
+        except error.URLError as exc:
+            return False, f"Ollama unreachable at {self.base_url}: {exc.reason}"
+        return True, "Ollama reachable."
+
 
 def _build_payload(
     *,

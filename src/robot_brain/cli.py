@@ -12,6 +12,7 @@ from robot_brain.engine import RobotBrainEngine
 from robot_brain.engine import TurnResult
 from robot_brain.interfaces import InputAdapter
 from robot_brain.interfaces import OutputAdapter
+from robot_brain.provider_health import provider_health_snapshot
 from robot_brain.prompt_registry import PromptRegistry
 from robot_brain.robot_identity import RobotIdentityStore
 from robot_brain.structured_logging import log_event
@@ -171,10 +172,25 @@ class RobotBrainCLI:
         executor = self.engine.executor
         executor_name = executor.__class__.__name__
         pin_profile = getattr(executor, "pin_profile", "n/a")
+        provider = self.engine.classifier.provider
+        provider_snapshot = provider_health_snapshot(provider)
+        provider_name = str(provider_snapshot.get("provider", "unknown"))
+        provider_healthy = str(bool(provider_snapshot.get("healthy", False))).lower()
+        provider_members = provider_snapshot.get("members", [])
+        member_summary = ""
+        if isinstance(provider_members, list) and provider_members:
+            joined = ",".join(
+                f"{item.get('name')}:{'up' if item.get('healthy') else 'down'}"
+                for item in provider_members
+            )
+            member_summary = f", provider_chain={joined}"
         return (
             "Hardware status: "
             f"executor={executor_name}, "
             f"profile={pin_profile}, "
+            f"provider={provider_name}, "
+            f"provider_healthy={provider_healthy}"
+            f"{member_summary}, "
             f"estop={str(self.engine.emergency_latch.engaged).lower()}, "
             f"dry_run_default={str(self.dry_run_default).lower()}"
         )

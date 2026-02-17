@@ -357,7 +357,7 @@
   taskName: "Provider healthcheck snapshot"
   description: "Add provider health probe utility and expose status in CLI hardware/provider status output."
   dependencies: ["T0071"]
-  finished: false
+  finished: true
 - id: "T0073"
   taskName: "Healthcheck tests"
   description: "Test provider health reporting and status message formatting."
