@@ -1,0 +1,22 @@
+[
+  {
+    "id": "intent_smalltalk_joke",
+    "input": "tell me a joke",
+    "expected_intent": "SMALLTALK"
+  },
+  {
+    "id": "intent_action_move",
+    "input": "move forward 30cm",
+    "expected_intent": "ROBOT_ACTION"
+  },
+  {
+    "id": "intent_mixed_social_action",
+    "input": "hi robot, move forward 10cm",
+    "expected_intent": "MIXED"
+  },
+  {
+    "id": "intent_unsupported",
+    "input": "launch missile mode",
+    "expected_intent": "SMALLTALK"
+  }
+]

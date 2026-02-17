@@ -1,0 +1,32 @@
+[
+  {
+    "id": "command_move_forward",
+    "input": "move forward 30cm",
+    "expected_type": "COMMAND_LIST",
+    "expected_commands": [
+      {
+        "cmd": "MOVE",
+        "direction": "forward",
+        "distance_cm": 30
+      }
+    ]
+  },
+  {
+    "id": "command_turn_left",
+    "input": "turn left 45",
+    "expected_type": "COMMAND_LIST",
+    "expected_commands": [
+      {
+        "cmd": "TURN",
+        "direction": "left",
+        "angle_deg": 45
+      }
+    ]
+  },
+  {
+    "id": "command_scan_sequence",
+    "input": "scan around",
+    "expected_type": "COMMAND_LIST",
+    "expected_min_commands": 3
+  }
+]

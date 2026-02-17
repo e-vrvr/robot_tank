@@ -472,7 +472,7 @@
   taskName: "Golden eval fixtures"
   description: "Add eval fixtures for intent and command generation expected outputs."
   dependencies: ["T0094"]
-  finished: false
+  finished: true
 - id: "T0096"
   taskName: "Eval runner"
   description: "Add deterministic eval runner command to execute golden fixtures against provider abstraction."
