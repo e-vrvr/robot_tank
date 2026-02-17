@@ -392,7 +392,7 @@
   taskName: "Capability registry tests"
   description: "Add tests for registration, lookup, and missing capability refusal."
   dependencies: ["T0078"]
-  finished: false
+  finished: true
 - id: "T0080"
   taskName: "Schema versioning"
   description: "Introduce command schema version field and compatibility checks for V1 payloads."

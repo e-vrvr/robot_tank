@@ -4,6 +4,7 @@ from robot_brain.models import LLMResponse
 from robot_brain.prompt_registry import PromptRegistry
 from robot_brain.providers.local_rule_based import LocalRuleBasedProvider
 from robot_brain.services.command_generation import CommandGenerationService
+import pytest
 
 
 def test_command_generation_service_valid_from_local_provider(tmp_path: Path) -> None:
@@ -43,6 +44,20 @@ def test_command_generation_retries_on_invalid_json(tmp_path: Path) -> None:
     assert result.retries_used == 1
     assert result.payload is not None
     assert result.payload["commands"][0]["cmd"] == "STOP"
+
+
+def test_command_generation_raises_for_unknown_capability_id(tmp_path: Path) -> None:
+    _write_prompts(tmp_path)
+    registry = PromptRegistry(tmp_path)
+    registry.load()
+    service = CommandGenerationService(
+        provider=LocalRuleBasedProvider(),
+        prompt_registry=registry,
+        capability_id="UNKNOWN_CAPABILITY",
+        max_retries=1,
+    )
+    with pytest.raises(KeyError, match="UNKNOWN_CAPABILITY"):
+        service.generate("move forward 30cm", [])
 
 
 class _SequenceProvider:
