@@ -1,6 +1,7 @@
 import io
 import json
 import logging
+from types import SimpleNamespace
 
 from robot_brain.cli import RobotBrainCLI
 from robot_brain.engine import TurnResult
@@ -118,6 +119,21 @@ def test_cli_estop_commands_toggle_latch() -> None:
     assert keep_running is True
     assert output.messages[-1] == "Emergency stop released. Action execution is enabled."
     assert engine.emergency_latch.engaged is False
+
+
+def test_cli_replay_usage_validation() -> None:
+    cli, _, output, _, _ = _build_cli()
+    keep_running = cli.handle_input("/replay")
+    assert keep_running is True
+    assert output.messages[-1] == "Usage: /replay <turn_id>"
+
+
+def test_cli_replay_calls_service_and_prints_outcome() -> None:
+    cli, _, output, _, _ = _build_cli(replay_service=_FakeReplayService())
+    keep_running = cli.handle_input("/replay turn-0002")
+    assert keep_running is True
+    assert output.messages[-2] == "Replay executed in dry-run mode."
+    assert "Replay execution outcome" in output.messages[-1]
 
 
 def test_cli_hardware_status_includes_provider_chain_summary() -> None:
@@ -245,7 +261,16 @@ class _FakeIdentityStore:
         self._name = name
 
 
-def _build_cli(logger=None):
+class _FakeReplayService:
+    def replay_turn(self, turn_id: str):
+        _ = turn_id
+        return SimpleNamespace(
+            message="Replay executed in dry-run mode.",
+            execution_outcome={"executed": True, "dry_run": True},
+        )
+
+
+def _build_cli(logger=None, replay_service=None):
     input_adapter = _FakeInput()
     output_adapter = _FakeOutput()
     engine = _FakeEngine()
@@ -257,6 +282,7 @@ def _build_cli(logger=None):
         engine=engine,
         prompt_registry=registry,
         robot_identity_store=identity,
+        replay_service=replay_service,
         session_id="session-test",
         dry_run_default=True,
         logger=logger,

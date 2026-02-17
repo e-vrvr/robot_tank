@@ -447,7 +447,7 @@
   taskName: "Replay tests"
   description: "Add tests for replay lookup success/failure and dry-run execution behavior."
   dependencies: ["T0089"]
-  finished: false
+  finished: true
 - id: "T0091"
   taskName: "Trace commands"
   description: "Add `/trace on|off` and `/trace-last` commands to show detailed decision/flow trace."

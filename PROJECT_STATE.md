@@ -8,10 +8,10 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0089` Replay CLI command.
+- `T0090` Replay tests.
 
 ## Next Selected Task
-- `T0090` Replay tests.
+- `T0091` Trace commands.
 - Why next: it is the lowest-id unfinished task with satisfied dependencies.
 
 ## What Works
@@ -88,6 +88,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added engine audit assertions verifying persisted tool-call traces for smalltalk and action execution paths.
 - Added `DecisionReplayService` for JSONL turn lookup, revalidation, and forced dry-run replay execution.
 - Added `/replay <turn_id>` CLI command with replay service wiring and replay execution summary output.
+- Added replay service tests (not-found, valid replay dry-run, invalid payload skip) and CLI replay command tests.
 
 ## Known Issues / Open Questions
 - `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.
