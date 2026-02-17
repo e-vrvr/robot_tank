@@ -467,7 +467,7 @@
   taskName: "Prompt lint tests and make target"
   description: "Add tests for prompt lint and `make verify` target including lint/compile/test hooks."
   dependencies: ["T0093"]
-  finished: false
+  finished: true
 - id: "T0095"
   taskName: "Golden eval fixtures"
   description: "Add eval fixtures for intent and command generation expected outputs."
