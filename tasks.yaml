@@ -397,7 +397,7 @@
   taskName: "Schema versioning"
   description: "Introduce command schema version field and compatibility checks for V1 payloads."
   dependencies: ["T0079"]
-  finished: false
+  finished: true
 - id: "T0081"
   taskName: "Schema version tests"
   description: "Add tests for accepted V1 and rejected unsupported schema versions."

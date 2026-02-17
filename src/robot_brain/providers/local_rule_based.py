@@ -130,6 +130,7 @@ def _generate_command_list(user_input: str) -> dict[str, object]:
         assistant_message = "Executing requested action sequence."
 
     return {
+        "schema_version": "1.0",
         "type": "COMMAND_LIST",
         "commands": commands,
         "assistant_message": assistant_message,

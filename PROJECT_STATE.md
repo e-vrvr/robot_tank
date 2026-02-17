@@ -8,10 +8,10 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0079` Capability registry tests.
+- `T0080` Schema versioning.
 
 ## Next Selected Task
-- `T0080` Schema versioning.
+- `T0081` Schema version tests.
 - Why next: it is the lowest-id unfinished task with satisfied dependencies.
 
 ## What Works
@@ -78,6 +78,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added ambiguity detector unit tests and engine tests for mixed ambiguous clarification behavior.
 - Added `CapabilityRegistry` with default `COMMAND_LIST` capability and routed command-generation validation through registered capabilities.
 - Added capability registry tests and command-generation coverage for unknown capability id failure.
+- Added command schema version support (`schema_version`), defaulted missing payloads to V1 (`1.0`), and reject-unsupported-version checks.
 
 ## Known Issues / Open Questions
 - `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.

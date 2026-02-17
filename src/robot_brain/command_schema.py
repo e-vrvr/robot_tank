@@ -7,8 +7,11 @@ from typing import Any
 
 from robot_brain.models import ValidationOutcome
 
-_TOP_LEVEL_KEYS = {"type", "commands", "assistant_message"}
+_TOP_LEVEL_REQUIRED_KEYS = {"type", "commands", "assistant_message"}
+_TOP_LEVEL_OPTIONAL_KEYS = {"schema_version"}
+_TOP_LEVEL_KEYS = _TOP_LEVEL_REQUIRED_KEYS | _TOP_LEVEL_OPTIONAL_KEYS
 _ALLOWED_CMDS = {"MOVE", "TURN", "STOP", "SAY", "WAIT"}
+_SUPPORTED_SCHEMA_VERSIONS = {"1.0"}
 
 
 def parse_and_validate_command_list(
@@ -26,6 +29,8 @@ def parse_and_validate_command_list(
     outcome = validate_command_list_payload(payload)
     if not outcome.is_valid:
         return None, outcome
+    if "schema_version" not in payload:
+        payload["schema_version"] = "1.0"
     return payload, outcome
 
 
@@ -37,7 +42,7 @@ def validate_command_list_payload(payload: Any) -> ValidationOutcome:
         )
 
     extra_top = set(payload) - _TOP_LEVEL_KEYS
-    missing_top = _TOP_LEVEL_KEYS - set(payload)
+    missing_top = _TOP_LEVEL_REQUIRED_KEYS - set(payload)
     if extra_top:
         errors.append(f"Unknown top-level keys: {sorted(extra_top)}")
     if missing_top:
@@ -46,6 +51,14 @@ def validate_command_list_payload(payload: Any) -> ValidationOutcome:
     payload_type = payload.get("type")
     if payload_type != "COMMAND_LIST":
         errors.append("Field 'type' must be exactly 'COMMAND_LIST'.")
+
+    schema_version = payload.get("schema_version", "1.0")
+    if not isinstance(schema_version, str):
+        errors.append("Field 'schema_version' must be a string when provided.")
+    elif schema_version not in _SUPPORTED_SCHEMA_VERSIONS:
+        errors.append(
+            f"Field 'schema_version' must be one of {sorted(_SUPPORTED_SCHEMA_VERSIONS)}."
+        )
 
     commands = payload.get("commands")
     if not isinstance(commands, list):
