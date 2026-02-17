@@ -372,7 +372,7 @@
   taskName: "Uncertainty handling tests"
   description: "Add tests for low-confidence classification forcing clarification instead of execution."
   dependencies: ["T0074"]
-  finished: false
+  finished: true
 - id: "T0076"
   taskName: "Ambiguity clarification flow"
   description: "Add explicit CLARIFY decision path with assistant question when command intent is ambiguous."

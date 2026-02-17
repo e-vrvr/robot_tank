@@ -252,6 +252,25 @@ def test_engine_logs_execution_guard_refusal_event(tmp_path: Path) -> None:
     assert "execution_guard_refused" in events
 
 
+def test_engine_requests_clarification_for_low_confidence_action(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = _LowConfidenceActionProvider()
+    sink = _InMemoryAuditSink()
+    engine = _build_engine(provider=provider, registry=registry, sink=sink)
+
+    result = engine.handle_turn(
+        TurnContext(session_id="s1", turn_id="t13", user_input="move or maybe wait"),
+        dry_run=True,
+    )
+
+    assert result.intent == IntentType.ROBOT_ACTION
+    assert result.command_payload is None
+    assert result.execution_outcome is None
+    assert "not confident enough" in result.assistant_message
+    assert sink.records[0]["final_decision"] == "REQUEST_CLARIFICATION_LOW_CONFIDENCE"
+    assert sink.records[0]["classification_confidence"] == 0.2
+
+
 def _build_engine(
     provider,
     registry: PromptRegistry,
@@ -393,3 +412,21 @@ class _UnsafeButSchemaValidProvider:
                 model="unsafe-schema-valid-provider",
             )
         raise AssertionError("Unexpected prompt mode for unsafe-schema-valid provider.")
+
+
+class _LowConfidenceActionProvider:
+    def complete(self, *, prompt: str, user_input: str, context, temperature: float):
+        _ = (user_input, context, temperature)
+        prompt_upper = prompt.upper()
+        if "INTENT_CLASSIFICATION" in prompt_upper:
+            return LLMResponse(
+                text=json.dumps(
+                    {
+                        "intent": "ROBOT_ACTION",
+                        "reasoning_summary": "Could be action request.",
+                        "confidence": 0.2,
+                    }
+                ),
+                model="low-confidence-provider",
+            )
+        raise AssertionError("Low-confidence action path must not call command generation.")
