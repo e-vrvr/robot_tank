@@ -412,7 +412,7 @@
   taskName: "Plan object tests"
   description: "Test plan construction and executor consumption without raw payload mutation."
   dependencies: ["T0082"]
-  finished: false
+  finished: true
 - id: "T0084"
   taskName: "Robot profile abstraction"
   description: "Add RobotProfile abstraction (limits + mapping hints) and bind Freenove/default profiles."

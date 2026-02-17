@@ -52,6 +52,8 @@ def test_engine_action_path_executes_dry_run(tmp_path: Path) -> None:
     assert result.execution_outcome is not None
     assert result.execution_outcome["steps"][0]["status"] == "DRY_RUN"
     assert sink.records[0]["final_decision"] == "EXECUTE_COMMANDS"
+    assert sink.records[0]["execution_plan"]["capability_id"] == "COMMAND_LIST"
+    assert sink.records[0]["execution_plan"]["schema_version"] == "1.0"
     assert sink.records[0]["hardware_target"]["executor"] == "MockExecutor"
     assert sink.records[0]["hardware_target"]["dry_run"] is True
     assert "MOVE" in sink.records[0]["mapped_action_summary"]

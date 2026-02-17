@@ -8,10 +8,10 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0082` Plan object split.
+- `T0083` Plan object tests.
 
 ## Next Selected Task
-- `T0083` Plan object tests.
+- `T0084` Robot profile abstraction.
 - Why next: it is the lowest-id unfinished task with satisfied dependencies.
 
 ## What Works
@@ -81,6 +81,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added command schema version support (`schema_version`), defaulted missing payloads to V1 (`1.0`), and reject-unsupported-version checks.
 - Added schema version tests for default V1 assignment, accepted `1.0`, and rejection of unsupported versions.
 - Added `ExecutionPlan` builder/split, stored execution plan in audit payload, and introduced `execute_plan` support with backward-compatible executor fallback.
+- Added plan-builder tests, non-mutation checks, and engine assertions for persisted execution plan metadata.
 
 ## Known Issues / Open Questions
 - `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.
