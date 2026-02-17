@@ -23,6 +23,7 @@ def test_runtime_config_defaults_when_files_missing(tmp_path: Path, monkeypatch)
         "RB_PROVIDER_FALLBACK_KIND",
         "RB_PROVIDER_TIMEOUT_SECONDS",
         "RB_DRY_RUN_DEFAULT",
+        "RB_ROBOT_PROFILE",
         "RB_MAX_HISTORY_MESSAGES",
         "RB_TEMPERATURE",
         "RB_AUDIT_JSONL_PATH",
@@ -48,6 +49,7 @@ def test_runtime_config_defaults_when_files_missing(tmp_path: Path, monkeypatch)
     assert config.provider_fallback_kind == "local"
     assert config.provider_timeout_seconds == 30
     assert config.dry_run_default is True
+    assert config.robot_profile_id == "default"
     assert config.audit_jsonl_path == "logs/decisions.jsonl"
     assert config.ollama_base_url == "http://localhost:11434"
     assert config.ollama_model == "qwen2.5:7b"
@@ -129,6 +131,16 @@ def test_runtime_config_accepts_freenove_env_overrides(
     assert config.freenove_pin_profile == "pi5_rev_b"
     assert config.freenove_pwm_min == 0.3
     assert config.freenove_pwm_max == 0.9
+
+
+def test_runtime_config_accepts_robot_profile_override(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setenv("RB_ROBOT_PROFILE", "pi5_rev_b")
+    config = load_runtime_config(
+        config_path=tmp_path / "missing.toml", env_path=tmp_path / ".env"
+    )
+    assert config.robot_profile_id == "pi5_rev_b"
 
 
 def test_runtime_config_rejects_invalid_freenove_pwm_range(

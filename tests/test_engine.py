@@ -14,6 +14,7 @@ from robot_brain.models import LLMResponse
 from robot_brain.models import TurnContext
 from robot_brain.prompt_registry import PromptRegistry
 from robot_brain.providers.local_rule_based import LocalRuleBasedProvider
+from robot_brain.robot_profile import get_robot_profile
 from robot_brain.services.classifier import IntentClassifierService
 from robot_brain.services.command_generation import CommandGenerationService
 from robot_brain.services.smalltalk import SmalltalkService
@@ -295,12 +296,34 @@ def test_engine_requests_clarification_for_ambiguous_mixed_input(tmp_path: Path)
     assert sink.records[0]["final_decision"] == "REQUEST_CLARIFICATION_AMBIGUOUS"
 
 
+def test_engine_applies_profile_specific_safety_limits(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = _ProfileLimitedProvider()
+    sink = _InMemoryAuditSink()
+    engine = _build_engine(
+        provider=provider,
+        registry=registry,
+        sink=sink,
+        robot_profile=get_robot_profile("freenove_tank_default"),
+    )
+
+    result = engine.handle_turn(
+        TurnContext(session_id="s1", turn_id="t15", user_input="move forward 180cm"),
+        dry_run=True,
+    )
+
+    assert result.execution_outcome is None
+    assert sink.records[0]["final_decision"] == "REFUSE_SAFETY_POLICY"
+    assert sink.records[0]["safety_outcome"]["is_safe"] is False
+
+
 def _build_engine(
     provider,
     registry: PromptRegistry,
     sink,
     logger=None,
     execution_guard: ExecutionGuard | None = None,
+    robot_profile=None,
 ) -> RobotBrainEngine:
     classifier = IntentClassifierService(provider=provider, prompt_registry=registry)
     generator = CommandGenerationService(
@@ -317,6 +340,7 @@ def _build_engine(
         memory=RollingMemoryStore(max_messages=10),
         audit_sinks=[sink],
         execution_guard=execution_guard,
+        robot_profile=robot_profile,
         logger=logger,
     )
 
@@ -472,3 +496,40 @@ class _AmbiguousMixedProvider:
                 model="ambiguous-mixed-provider",
             )
         raise AssertionError("Ambiguous mixed path must not call command generation.")
+
+
+class _ProfileLimitedProvider:
+    def complete(self, *, prompt: str, user_input: str, context, temperature: float):
+        _ = (user_input, context, temperature)
+        prompt_upper = prompt.upper()
+        if "INTENT_CLASSIFICATION" in prompt_upper:
+            return LLMResponse(
+                text=json.dumps(
+                    {
+                        "intent": "ROBOT_ACTION",
+                        "reasoning_summary": "Movement command requested.",
+                        "confidence": 0.95,
+                    }
+                ),
+                model="profile-limited-provider",
+            )
+        if "COMMAND_GENERATION" in prompt_upper:
+            return LLMResponse(
+                text=json.dumps(
+                    {
+                        "schema_version": "1.0",
+                        "type": "COMMAND_LIST",
+                        "commands": [
+                            {
+                                "cmd": "MOVE",
+                                "direction": "forward",
+                                "distance_cm": 180,
+                                "speed": 0.7,
+                            }
+                        ],
+                        "assistant_message": "Executing move.",
+                    }
+                ),
+                model="profile-limited-provider",
+            )
+        raise AssertionError("Unexpected prompt mode for profile-limited provider.")

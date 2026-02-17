@@ -38,6 +38,7 @@ def test_cli_hardware_status_command() -> None:
     assert keep_running is True
     assert "executor=_FakeExecutor" in output.messages[-1]
     assert "profile=freenove_tank_default" in output.messages[-1]
+    assert "robot_profile=default" in output.messages[-1]
     assert "provider=_FakeProvider" in output.messages[-1]
     assert "provider_healthy=true" in output.messages[-1]
     assert "estop=false" in output.messages[-1]
@@ -178,6 +179,7 @@ class _FakeEngine:
         self.executor = _FakeExecutor()
         self.emergency_latch = _FakeEmergencyLatch()
         self.classifier = _FakeClassifier()
+        self.robot_profile = _FakeRobotProfile()
 
     def handle_turn(self, turn, *, dry_run: bool):
         self.last_user_input = turn.user_input
@@ -215,6 +217,10 @@ class _FakeProvider:
 class _FakeUnhealthyProvider:
     def healthcheck(self) -> tuple[bool, str]:
         return False, "down"
+
+
+class _FakeRobotProfile:
+    profile_id = "default"
 
 
 class _FakeEmergencyLatch:
