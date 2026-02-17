@@ -11,6 +11,7 @@ from robot_brain.executors.freenove_placeholder import FreenovePlaceholderExecut
 from robot_brain.executors.mock import MockExecutor
 from robot_brain.memory import RollingMemoryStore
 from robot_brain.prompt_registry import PromptRegistry
+from robot_brain.providers.fallback import FallbackProviderChain
 from robot_brain.providers.local_rule_based import LocalRuleBasedProvider
 from robot_brain.providers.ollama import OllamaProvider
 from robot_brain.providers.openai_compatible import OpenAICompatibleProvider
@@ -55,17 +56,34 @@ def build_engine_and_registry(config: RuntimeConfig) -> tuple[RobotBrainEngine, 
 
 
 def build_provider(config: RuntimeConfig):
-    provider_kind = config.provider_kind.strip().lower()
+    primary_kind = config.provider_kind.strip().lower()
+    primary = _build_single_provider(primary_kind, config)
+    if not config.provider_fallback_enabled:
+        return primary
+
+    fallback_kind = config.provider_fallback_kind.strip().lower()
+    if fallback_kind == primary_kind:
+        return primary
+
+    fallback = _build_single_provider(fallback_kind, config)
+    return FallbackProviderChain(
+        providers=[(primary_kind, primary), (fallback_kind, fallback)]
+    )
+
+
+def _build_single_provider(provider_kind: str, config: RuntimeConfig):
     if provider_kind == "ollama":
         return OllamaProvider(
             base_url=config.ollama_base_url,
             model=config.ollama_model,
+            timeout_seconds=config.provider_timeout_seconds,
         )
     if provider_kind == "openai":
         return OpenAICompatibleProvider(
             base_url=config.openai_base_url,
             api_key=config.openai_api_key,
             model=config.openai_model,
+            timeout_seconds=config.provider_timeout_seconds,
         )
     return LocalRuleBasedProvider()
 

@@ -8,10 +8,10 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0069` Cooldown and dedup tests.
+- `T0070` Provider fallback chain.
 
 ## Next Selected Task
-- `T0070` Provider fallback chain.
+- `T0071` Provider fallback tests.
 - Why next: it is the lowest-id unfinished task with satisfied dependencies.
 
 ## What Works
@@ -68,6 +68,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added CLI and engine test coverage for emergency stop command toggling and blocked action execution.
 - Added execution guardrails for action cooldown and duplicate sequence suppression, including audit fields and structured guard events.
 - Added execution-guard unit tests and engine tests for cooldown blocking plus guard refusal logging events.
+- Added provider fallback chain support with ordered failover, timeout config, and provider metadata tagging in response raw payload.
 
 ## Known Issues / Open Questions
 - `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.

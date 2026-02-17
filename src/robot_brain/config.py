@@ -12,6 +12,9 @@ from typing import Any
 @dataclass(slots=True)
 class RuntimeConfig:
     provider_kind: str = "ollama"
+    provider_fallback_enabled: bool = True
+    provider_fallback_kind: str = "local"
+    provider_timeout_seconds: int = 30
     dry_run_default: bool = True
     max_history_messages: int = 12
     temperature: float = 0.0
@@ -83,6 +86,12 @@ def _apply_toml(config: RuntimeConfig, payload: dict[str, Any]) -> None:
 
     if "kind" in provider:
         config.provider_kind = str(provider["kind"])
+    if "fallback_enabled" in provider:
+        config.provider_fallback_enabled = bool(provider["fallback_enabled"])
+    if "fallback_kind" in provider:
+        config.provider_fallback_kind = str(provider["fallback_kind"])
+    if "timeout_seconds" in provider:
+        config.provider_timeout_seconds = int(provider["timeout_seconds"])
     if "openai_base_url" in provider:
         config.openai_base_url = str(provider["openai_base_url"])
     if "openai_model" in provider:
@@ -112,6 +121,14 @@ def _apply_toml(config: RuntimeConfig, payload: dict[str, Any]) -> None:
 def _apply_env(config: RuntimeConfig, env: dict[str, str]) -> None:
     if "RB_PROVIDER_KIND" in env:
         config.provider_kind = env["RB_PROVIDER_KIND"].strip()
+    if "RB_PROVIDER_FALLBACK_ENABLED" in env:
+        config.provider_fallback_enabled = _to_bool(
+            env["RB_PROVIDER_FALLBACK_ENABLED"], fallback=True
+        )
+    if "RB_PROVIDER_FALLBACK_KIND" in env:
+        config.provider_fallback_kind = env["RB_PROVIDER_FALLBACK_KIND"].strip()
+    if "RB_PROVIDER_TIMEOUT_SECONDS" in env:
+        config.provider_timeout_seconds = int(env["RB_PROVIDER_TIMEOUT_SECONDS"])
     if "RB_DRY_RUN_DEFAULT" in env:
         config.dry_run_default = _to_bool(env["RB_DRY_RUN_DEFAULT"], fallback=True)
     if "RB_MAX_HISTORY_MESSAGES" in env:
@@ -158,6 +175,8 @@ def _to_bool(value: str, *, fallback: bool) -> bool:
 
 
 def _validate(config: RuntimeConfig) -> None:
+    if config.provider_timeout_seconds <= 0:
+        raise ValueError("provider_timeout_seconds must be > 0.")
     if not (0 <= config.freenove_pwm_min <= 1):
         raise ValueError("freenove_pwm_min must be within [0, 1].")
     if not (0 <= config.freenove_pwm_max <= 1):
