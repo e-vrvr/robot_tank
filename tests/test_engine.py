@@ -329,6 +329,23 @@ def test_engine_applies_profile_specific_safety_limits(tmp_path: Path) -> None:
     assert sink.records[0]["safety_outcome"]["is_safe"] is False
 
 
+def test_engine_executes_when_generation_returns_forward_alias(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = _ForwardAliasProvider()
+    sink = _InMemoryAuditSink()
+    engine = _build_engine(provider=provider, registry=registry, sink=sink)
+
+    result = engine.handle_turn(
+        TurnContext(session_id="s1", turn_id="t16", user_input="move ahead"),
+        dry_run=True,
+    )
+
+    assert result.execution_outcome is not None
+    assert sink.records[0]["final_decision"] == "EXECUTE_COMMANDS"
+    assert sink.records[0]["produced_json"]["commands"][0]["cmd"] == "MOVE"
+    assert sink.records[0]["produced_json"]["commands"][0]["direction"] == "forward"
+
+
 def _build_engine(
     provider,
     registry: PromptRegistry,
@@ -552,3 +569,32 @@ class _ProfileLimitedProvider:
                 model="profile-limited-provider",
             )
         raise AssertionError("Unexpected prompt mode for profile-limited provider.")
+
+
+class _ForwardAliasProvider:
+    def complete(self, *, prompt: str, user_input: str, context, temperature: float):
+        _ = (user_input, context, temperature)
+        prompt_upper = prompt.upper()
+        if "INTENT_CLASSIFICATION" in prompt_upper:
+            return LLMResponse(
+                text=json.dumps(
+                    {
+                        "intent": "ROBOT_ACTION",
+                        "reasoning_summary": "Movement requested.",
+                        "confidence": 1.0,
+                    }
+                ),
+                model="forward-alias-provider",
+            )
+        if "COMMAND_GENERATION" in prompt_upper:
+            return LLMResponse(
+                text=json.dumps(
+                    {
+                        "type": "COMMAND_LIST",
+                        "commands": [{"cmd": "FORWARD"}],
+                        "assistant_message": "Moving ahead.",
+                    }
+                ),
+                model="forward-alias-provider",
+            )
+        raise AssertionError("Unexpected prompt mode for forward-alias provider.")

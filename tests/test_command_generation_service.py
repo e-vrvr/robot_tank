@@ -81,6 +81,28 @@ def test_command_generation_composes_system_base_prompt_when_available(tmp_path:
     assert "TASK_PROMPT[command_generation@v1]" in provider.last_prompt
 
 
+def test_command_generation_normalizes_forward_alias_into_valid_move(tmp_path: Path) -> None:
+    _write_prompts(tmp_path)
+    registry = PromptRegistry(tmp_path)
+    registry.load()
+    provider = _SequenceProvider(
+        responses=[
+            '{"type":"COMMAND_LIST","commands":[{"cmd":"FORWARD"}],"assistant_message":"ok"}'
+        ]
+    )
+    service = CommandGenerationService(
+        provider=provider,
+        prompt_registry=registry,
+        max_retries=1,
+    )
+    result = service.generate("move forward", [])
+    assert result.validation.is_valid is True
+    assert result.payload is not None
+    command = result.payload["commands"][0]
+    assert command["cmd"] == "MOVE"
+    assert command["direction"] == "forward"
+
+
 class _SequenceProvider:
     def __init__(self, responses: list[str]) -> None:
         self._responses = responses

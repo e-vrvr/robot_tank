@@ -522,7 +522,7 @@
   taskName: "Alias normalization tests"
   description: "Add tests for aliases like forward/ahead/run/go mapping into valid MOVE commands with safe defaults."
   dependencies: ["T0104"]
-  finished: false
+  finished: true
 - id: "T0106"
   taskName: "Prompt/docs for free-form commands"
   description: "Update command prompt guidance and README examples for free-form movement phrasing and normalization behavior."
