@@ -9,6 +9,7 @@ from robot_brain.capability_registry import CapabilityRegistry
 from robot_brain.interfaces import LLMProvider
 from robot_brain.models import LLMResponse
 from robot_brain.models import ValidationOutcome
+from robot_brain.prompt_compose import compose_system_prompt
 from robot_brain.prompt_loader import PromptTemplate
 from robot_brain.prompt_registry import PromptRegistry
 
@@ -19,6 +20,7 @@ class CommandGenerationResult:
     validation: ValidationOutcome
     response: LLMResponse
     prompt: PromptTemplate
+    base_prompt: PromptTemplate | None
     retries_used: int
 
 
@@ -32,6 +34,7 @@ class CommandGenerationService:
         capability_id: str = "COMMAND_LIST",
         generation_prompt_id: str = "command_generation",
         fix_prompt_id: str = "fix_invalid_json",
+        base_prompt_id: str = "system_base",
         temperature: float = 0.0,
         max_retries: int = 1,
     ) -> None:
@@ -41,6 +44,7 @@ class CommandGenerationService:
         self.capability_id = capability_id
         self.generation_prompt_id = generation_prompt_id
         self.fix_prompt_id = fix_prompt_id
+        self.base_prompt_id = base_prompt_id
         self.temperature = temperature
         self.max_retries = max_retries
 
@@ -48,8 +52,9 @@ class CommandGenerationService:
         self, user_input: str, context: list[dict[str, str]]
     ) -> CommandGenerationResult:
         prompt = self.prompt_registry.get(self.generation_prompt_id)
+        base_prompt = _get_optional_prompt(self.prompt_registry, self.base_prompt_id)
         response = self.provider.complete(
-            prompt=prompt.body,
+            prompt=compose_system_prompt(task_prompt=prompt, base_prompt=base_prompt),
             user_input=user_input,
             context=context,
             temperature=self.temperature,
@@ -64,6 +69,7 @@ class CommandGenerationService:
                 validation=validation,
                 response=response,
                 prompt=prompt,
+                base_prompt=base_prompt,
                 retries_used=retries_used,
             )
 
@@ -80,7 +86,7 @@ class CommandGenerationService:
                 f"Validation errors:\n{validation.errors}"
             )
             current_response = self.provider.complete(
-                prompt=fix_prompt.body,
+                prompt=compose_system_prompt(task_prompt=fix_prompt, base_prompt=base_prompt),
                 user_input=fix_user_input,
                 context=context,
                 temperature=self.temperature,
@@ -95,5 +101,15 @@ class CommandGenerationService:
             validation=validation,
             response=current_response,
             prompt=current_prompt,
+            base_prompt=base_prompt,
             retries_used=retries_used,
         )
+
+
+def _get_optional_prompt(
+    prompt_registry: PromptRegistry, prompt_id: str
+) -> PromptTemplate | None:
+    try:
+        return prompt_registry.get(prompt_id)
+    except KeyError:
+        return None

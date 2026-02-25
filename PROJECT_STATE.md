@@ -8,11 +8,11 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0100` Final verification and state snapshot.
+- `T0101` Global system base prompt composition.
 
 ## Next Selected Task
-- None. All tasks in `tasks.yaml` are currently marked finished.
-- Why next: no unfinished runnable tasks remain.
+- `T0102` System base prompt tests.
+- Why next: it is the lowest-id unfinished task with satisfied dependencies.
 
 ## What Works
 - Core package scaffold and import smoke test.
@@ -98,8 +98,10 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added eval runner tests for fixture loading and pass/fail aggregation.
 - Updated README and architecture docs for safety layers, replay/trace commands, prompt lint, capability registry, and golden eval workflows.
 - Updated README/architecture contract tests to assert new commands, modules, and diagram references.
+- Added global `prompts/system_base.md` and composed it into classifier/command/smalltalk system prompts while recording prompt refs in audit entries.
 - Final verification snapshot:
   - `python3 -m compileall -q src tests` (passed)
+  - `PYTHONPYCACHEPREFIX=/tmp/pycache python3.14 -m compileall -q src tests` (passed)
   - `PYTHONPATH=src python3 -m robot_brain.prompt_lint` (passed)
   - `PYTHONPATH=src python3 -m robot_brain.eval_runner` (passed, `total=7 passed=7 failed=0`)
   - `python3 -m pytest -q` (failed: pytest missing)

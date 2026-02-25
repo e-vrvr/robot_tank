@@ -498,3 +498,18 @@
   description: "Run compile/tests as available, capture results, and update PROJECT_STATE with next-step guidance."
   dependencies: ["T0099"]
   finished: true
+- id: "T0101"
+  taskName: "Global system base prompt composition"
+  description: "Add `system_base` prompt and compose it with task prompts for classifier, command generation, and smalltalk calls."
+  dependencies: ["T0100"]
+  finished: true
+- id: "T0102"
+  taskName: "System base prompt tests"
+  description: "Add tests proving composed system prompt usage and prompt-reference audit capture for `system_base`."
+  dependencies: ["T0101"]
+  finished: false
+- id: "T0103"
+  taskName: "System prompt docs update"
+  description: "Document `prompts/system_base.md` behavior and usage in README and architecture docs."
+  dependencies: ["T0102"]
+  finished: false

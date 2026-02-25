@@ -90,6 +90,7 @@ class RobotBrainEngine:
                 sha256=classifier_prompt.sha256,
             )
         )
+        _append_prompt_ref(decision, self.classifier.last_base_prompt)
         decision.model = classifier_response.model
         decision.classification_result = classification.intent.value
         decision.classification_confidence = classification.confidence
@@ -172,6 +173,7 @@ class RobotBrainEngine:
                     sha256=generation.prompt.sha256,
                 )
             )
+            _append_prompt_ref(decision, generation.base_prompt)
             decision.produced_json = generation.payload
             decision.validation_outcome = model_to_dict(generation.validation)
             decision.tool_calls.append(
@@ -435,6 +437,7 @@ class RobotBrainEngine:
                     sha256=talk.prompt.sha256,
                 )
             )
+            _append_prompt_ref(decision, talk.base_prompt)
             decision.final_decision = "SMALLTALK_RESPONSE"
             assistant_message = talk.message
             usage = talk.response.usage
@@ -547,3 +550,21 @@ def _safety_policy_from_profile(profile: RobotProfile) -> SafetyPolicy:
         max_wait_ms=profile.max_wait_ms,
         max_speed=profile.max_speed,
     )
+
+
+def _append_prompt_ref(decision: DecisionRecord, prompt_template) -> None:
+    if prompt_template is None:
+        return
+    candidate = PromptRef(
+        prompt_id=prompt_template.prompt_id,
+        version=prompt_template.version,
+        sha256=prompt_template.sha256,
+    )
+    for existing in decision.prompts:
+        if (
+            existing.prompt_id == candidate.prompt_id
+            and existing.version == candidate.version
+            and existing.sha256 == candidate.sha256
+        ):
+            return
+    decision.prompts.append(candidate)

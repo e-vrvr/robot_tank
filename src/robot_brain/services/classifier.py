@@ -8,6 +8,7 @@ from robot_brain.interfaces import LLMProvider
 from robot_brain.models import ClassificationResult
 from robot_brain.models import IntentType
 from robot_brain.models import LLMResponse
+from robot_brain.prompt_compose import compose_system_prompt
 from robot_brain.prompt_loader import PromptTemplate
 from robot_brain.prompt_registry import PromptRegistry
 
@@ -19,25 +20,39 @@ class IntentClassifierService:
         provider: LLMProvider,
         prompt_registry: PromptRegistry,
         prompt_id: str = "intent_classification",
+        base_prompt_id: str = "system_base",
         temperature: float = 0.0,
     ) -> None:
         self.provider = provider
         self.prompt_registry = prompt_registry
         self.prompt_id = prompt_id
+        self.base_prompt_id = base_prompt_id
         self.temperature = temperature
+        self.last_base_prompt: PromptTemplate | None = None
 
     def classify(
         self, user_input: str, context: list[dict[str, str]]
     ) -> tuple[ClassificationResult, LLMResponse, PromptTemplate]:
         prompt = self.prompt_registry.get(self.prompt_id)
+        base_prompt = _get_optional_prompt(self.prompt_registry, self.base_prompt_id)
+        self.last_base_prompt = base_prompt
         response = self.provider.complete(
-            prompt=prompt.body,
+            prompt=compose_system_prompt(task_prompt=prompt, base_prompt=base_prompt),
             user_input=user_input,
             context=context,
             temperature=self.temperature,
         )
         result = _parse_classification(response.text)
         return result, response, prompt
+
+
+def _get_optional_prompt(
+    prompt_registry: PromptRegistry, prompt_id: str
+) -> PromptTemplate | None:
+    try:
+        return prompt_registry.get(prompt_id)
+    except KeyError:
+        return None
 
 
 def _parse_classification(raw_text: str) -> ClassificationResult:
