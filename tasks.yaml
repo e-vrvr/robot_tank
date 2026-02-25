@@ -538,3 +538,13 @@
   description: "Record each command-generation attempt raw response and validation result in decision tool-call details and refusal logs to debug invalid JSON/commands."
   dependencies: ["T0107"]
   finished: true
+- id: "T0109"
+  taskName: "Normalize command object type-key alias"
+  description: "Accept `commands[].type` as alias for `commands[].cmd` during normalization so model outputs with `type` still validate into strict schema commands."
+  dependencies: ["T0108"]
+  finished: true
+- id: "T0110"
+  taskName: "Prompt contract for cmd-only command objects"
+  description: "Strengthen command-generation prompt to require `commands[].cmd` keys (not `type`) and add prompt contract test assertions."
+  dependencies: ["T0109"]
+  finished: false

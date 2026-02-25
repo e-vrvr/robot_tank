@@ -403,6 +403,28 @@ def test_engine_executes_when_generation_returns_forward_alias(tmp_path: Path) -
     assert sink.records[0]["produced_json"]["commands"][0]["direction"] == "forward"
 
 
+def test_engine_executes_when_generation_uses_type_key_in_commands(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = _TypeKeyCommandsProvider()
+    sink = _InMemoryAuditSink()
+    engine = _build_engine(provider=provider, registry=registry, sink=sink)
+
+    result = engine.handle_turn(
+        TurnContext(
+            session_id="s1",
+            turn_id="t17",
+            user_input="move forward and then turn left",
+        ),
+        dry_run=True,
+    )
+
+    assert result.execution_outcome is not None
+    assert sink.records[0]["final_decision"] == "EXECUTE_COMMANDS"
+    commands = sink.records[0]["produced_json"]["commands"]
+    assert commands[0]["cmd"] == "MOVE"
+    assert commands[1]["cmd"] == "TURN"
+
+
 def _build_engine(
     provider,
     registry: PromptRegistry,
@@ -655,3 +677,45 @@ class _ForwardAliasProvider:
                 model="forward-alias-provider",
             )
         raise AssertionError("Unexpected prompt mode for forward-alias provider.")
+
+
+class _TypeKeyCommandsProvider:
+    def complete(self, *, prompt: str, user_input: str, context, temperature: float):
+        _ = (user_input, context, temperature)
+        prompt_upper = prompt.upper()
+        if "INTENT_CLASSIFICATION" in prompt_upper:
+            return LLMResponse(
+                text=json.dumps(
+                    {
+                        "intent": "ROBOT_ACTION",
+                        "reasoning_summary": "Movement sequence requested.",
+                        "confidence": 1.0,
+                    }
+                ),
+                model="type-key-provider",
+            )
+        if "COMMAND_GENERATION" in prompt_upper:
+            return LLMResponse(
+                text=json.dumps(
+                    {
+                        "type": "COMMAND_LIST",
+                        "commands": [
+                            {
+                                "type": "MOVE",
+                                "direction": "forward",
+                                "distance_cm": 30,
+                                "speed": 0.4,
+                            },
+                            {
+                                "type": "TURN",
+                                "direction": "left",
+                                "angle_deg": 90,
+                                "speed": 0.3,
+                            },
+                        ],
+                        "assistant_message": "Moving forward and turning left.",
+                    }
+                ),
+                model="type-key-provider",
+            )
+        raise AssertionError("Unexpected prompt mode for type-key provider.")

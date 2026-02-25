@@ -8,11 +8,11 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0108` Persist raw generation attempt trace.
+- `T0109` Normalize command object type-key alias.
 
 ## Next Selected Task
-- None. All tasks in `tasks.yaml` are currently marked finished.
-- Why next: no unfinished runnable tasks remain.
+- `T0110` Prompt contract for cmd-only command objects.
+- Why next: it is the lowest-id unfinished task with all dependencies satisfied.
 
 ## What Works
 - Core package scaffold and import smoke test.
@@ -108,6 +108,8 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added local-provider and engine regression tests for free-form movement without explicit distance.
 - Added per-attempt command-generation debug trace (`raw_response_text`, validity, and validation errors) to decision `tool_calls` for `command_generation`.
 - Added refusal log enrichment (`commands_refused`) with generation attempt traces for easier debugging.
+- Added normalization support for `commands[].type` as alias to `commands[].cmd`, fixing LLM outputs that emit `"type": "MOVE"`/`"type": "TURN"` inside command objects.
+- Added command-generation and engine regression coverage for mixed `type`-key command outputs.
 - Final verification snapshot:
   - `python3 -m compileall -q src tests` (passed)
   - `PYTHONPYCACHEPREFIX=/tmp/pycache python3.14 -m compileall -q src tests` (passed)

@@ -111,6 +111,32 @@ def test_command_generation_normalizes_forward_alias_into_valid_move(tmp_path: P
     assert command["direction"] == "forward"
 
 
+def test_command_generation_normalizes_type_key_commands_into_schema(tmp_path: Path) -> None:
+    _write_prompts(tmp_path)
+    registry = PromptRegistry(tmp_path)
+    registry.load()
+    provider = _SequenceProvider(
+        responses=[
+            (
+                '{"type":"COMMAND_LIST","commands":['
+                '{"type":"MOVE","direction":"forward","distance_cm":30,"speed":0.4},'
+                '{"type":"TURN","direction":"left","angle_deg":90,"speed":0.3}'
+                '],"assistant_message":"Moving forward then turning left."}'
+            )
+        ]
+    )
+    service = CommandGenerationService(
+        provider=provider,
+        prompt_registry=registry,
+        max_retries=1,
+    )
+    result = service.generate("move forward then turn left", [])
+    assert result.validation.is_valid is True
+    assert result.payload is not None
+    assert result.payload["commands"][0]["cmd"] == "MOVE"
+    assert result.payload["commands"][1]["cmd"] == "TURN"
+
+
 class _SequenceProvider:
     def __init__(self, responses: list[str]) -> None:
         self._responses = responses

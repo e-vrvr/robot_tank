@@ -26,3 +26,27 @@ def test_normalize_run_go_and_ahead_aliases_to_move_forward() -> None:
         command = normalized["commands"][0]
         assert command["cmd"] == "MOVE"
         assert command["direction"] == "forward"
+
+
+def test_normalize_command_type_key_alias_to_cmd() -> None:
+    payload = {
+        "type": "COMMAND_LIST",
+        "commands": [
+            {
+                "type": "MOVE",
+                "direction": "forward",
+                "distance_cm": 30,
+                "speed": 0.4,
+            },
+            {
+                "type": "TURN",
+                "direction": "left",
+                "angle_deg": 90,
+                "speed": 0.3,
+            },
+        ],
+        "assistant_message": "Moving.",
+    }
+    normalized = normalize_generated_payload(payload, user_input="move forward then turn left")
+    assert normalized["commands"][0]["cmd"] == "MOVE"
+    assert normalized["commands"][1]["cmd"] == "TURN"

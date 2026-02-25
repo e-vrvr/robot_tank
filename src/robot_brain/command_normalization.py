@@ -49,7 +49,9 @@ def _normalize_command(command: Any, *, user_input: str) -> dict[str, Any]:
         return {"cmd": "SAY", "text": "I cannot map this request safely."}
 
     working = dict(command)
-    cmd_token = _normalize_token(working.get("cmd") or working.get("action") or "")
+    cmd_token = _normalize_token(
+        working.get("cmd") or working.get("type") or working.get("action") or ""
+    )
     canonical = _canonical_cmd(cmd_token)
 
     if canonical == "MOVE":
