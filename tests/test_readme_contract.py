@@ -12,3 +12,5 @@ def test_readme_mentions_cli_commands_and_mermaid() -> None:
     assert "LLMProvider.complete" in readme
     assert "Ollama" in readme
     assert "eval_runner" in readme
+    assert "delta mode" in readme
+    assert "repeat previous commands" in readme

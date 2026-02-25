@@ -181,6 +181,19 @@ Behavior:
 - defaults applied when missing details (distance/speed)
 - validates and executes in dry-run
 
+Input sequence:
+```text
+move forward and turn left
+now go back
+```
+Behavior:
+- action generation runs in delta mode by default (new turn intent only)
+- prior action history is not replayed unless explicitly requested
+- to replay/continue prior actions, use explicit phrases like:
+  - `repeat previous commands`
+  - `do that again`
+  - `continue with previous commands`
+
 Input:
 ```text
 tell me a joke

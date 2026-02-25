@@ -8,10 +8,10 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0111` Action delta mode in generation context.
+- `T0112` Document delta-mode behavior.
 
 ## Next Selected Task
-- `T0112` Document delta-mode behavior.
+- `T0113` Local provider classify go-back as action.
 - Why next: it is the lowest-id unfinished task with all dependencies satisfied.
 
 ## What Works
@@ -118,6 +118,8 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added engine regression coverage proving:
   - no replay of prior action history for new independent commands,
   - replay remains possible when explicitly requested.
+- Updated README and architecture docs to document action delta mode and explicit replay phrasing behavior.
+- Added README/architecture contract assertions for delta-mode documentation.
 - Final verification snapshot:
   - `python3 -m compileall -q src tests` (passed)
   - `PYTHONPYCACHEPREFIX=/tmp/pycache python3.14 -m compileall -q src tests` (passed)

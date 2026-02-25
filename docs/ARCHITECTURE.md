@@ -133,6 +133,7 @@ flowchart LR
 4a. Compose system prompt from `system_base` + task prompt for each LLM call.
 5. If intent is `UNSUPPORTED`: refuse with explanation, skip generation/execution, and write refusal audit record.
 6. If action/mixed: generate strict JSON command list.
+6a. Action generation uses delta context by default (no prior-turn replay unless user explicitly asks to repeat/continue previous commands).
 7. Validate command list schema.
 8. Retry once using fix prompt when invalid.
 9. Execute validated commands with executor (dry-run default ON).
