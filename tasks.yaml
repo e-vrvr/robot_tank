@@ -562,4 +562,4 @@
   taskName: "Local provider classify go-back as action"
   description: "Fix local fallback classifier so 'go back' and similar backward intent are classified as ROBOT_ACTION, with regression tests."
   dependencies: ["T0112"]
-  finished: false
+  finished: true

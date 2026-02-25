@@ -51,27 +51,29 @@ def _detect_prompt_mode(prompt: str) -> str:
 
 def _classify_intent(user_input: str) -> dict[str, object]:
     text = user_input.lower()
-    action_words = (
-        "move",
-        "turn",
-        "stop",
-        "scan",
-        "wait",
-        "forward",
-        "backward",
-        "left",
-        "right",
-        "ahead",
-        "reverse",
-        "run",
+    action_patterns = (
+        r"\bmove\b",
+        r"\bturn\b",
+        r"\bstop\b",
+        r"\bscan\b",
+        r"\bwait\b",
+        r"\bforward\b",
+        r"\bbackward\b",
+        r"\bback\b",
+        r"\bleft\b",
+        r"\bright\b",
+        r"\bahead\b",
+        r"\breverse\b",
+        r"\brun\b",
     )
-    if any(word in text for word in action_words) and any(
+    has_action = any(re.search(pattern, text) for pattern in action_patterns)
+    if has_action and any(
         word in text for word in ("joke", "how are you", "hello", "hi")
     ):
         intent = "MIXED"
         reason = "Input includes both social and robot action language."
         confidence = 0.7
-    elif any(word in text for word in action_words):
+    elif has_action:
         intent = "ROBOT_ACTION"
         reason = "Input primarily requests robot movement or action."
         confidence = 0.9

@@ -8,11 +8,11 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0112` Document delta-mode behavior.
+- `T0113` Local provider classify go-back as action.
 
 ## Next Selected Task
-- `T0113` Local provider classify go-back as action.
-- Why next: it is the lowest-id unfinished task with all dependencies satisfied.
+- None. All tasks in `tasks.yaml` are currently marked finished.
+- Why next: no unfinished runnable tasks remain.
 
 ## What Works
 - Core package scaffold and import smoke test.
@@ -120,6 +120,8 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
   - replay remains possible when explicitly requested.
 - Updated README and architecture docs to document action delta mode and explicit replay phrasing behavior.
 - Added README/architecture contract assertions for delta-mode documentation.
+- Fixed local fallback classifier to classify `"go back"` as `ROBOT_ACTION`.
+- Added local provider regression tests for `"now go back"` classification and backward command generation.
 - Final verification snapshot:
   - `python3 -m compileall -q src tests` (passed)
   - `PYTHONPYCACHEPREFIX=/tmp/pycache python3.14 -m compileall -q src tests` (passed)
@@ -136,7 +138,6 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.
 - `PyYAML` is not installed; `tasks.yaml` is currently maintained directly as text.
 - Freenove Tank hardware specifics (exact GPIO/PWM mapping per board revision) still need to be captured before real hardware executor work.
-- Local fallback classifier currently may classify `"go back"` as smalltalk instead of action; tracked as `T0113`.
 
 ## Run Commands
 - Create virtual env: `python3 -m venv .venv`
