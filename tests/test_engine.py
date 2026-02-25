@@ -107,6 +107,44 @@ def test_engine_refuses_when_commands_stay_invalid(tmp_path: Path) -> None:
     assert "executed nothing" in result.assistant_message
     assert sink.records[0]["final_decision"] == "REFUSE_INVALID_COMMANDS"
     assert sink.records[0]["validation_outcome"]["is_valid"] is False
+    command_generation_call = next(
+        call for call in sink.records[0]["tool_calls"] if call["name"] == "command_generation"
+    )
+    attempts = command_generation_call["details"]["attempts"]
+    assert len(attempts) == 2
+    assert attempts[0]["is_valid"] is False
+    assert attempts[0]["raw_response_text"] == "INVALID"
+
+
+def test_engine_refusal_log_includes_generation_attempt_trace(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = _BrokenCommandProvider()
+    sink = _InMemoryAuditSink()
+
+    logger_stream = io.StringIO()
+    logger = logging.getLogger("test_engine_refusal_trace_logger")
+    logger.handlers = []
+    logger.propagate = False
+    handler = logging.StreamHandler(logger_stream)
+    handler.setFormatter(JsonFormatter())
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+
+    engine = _build_engine(provider=provider, registry=registry, sink=sink, logger=logger)
+    engine.handle_turn(
+        TurnContext(session_id="s1", turn_id="t3b", user_input="move forward 30cm"), dry_run=True
+    )
+
+    payloads = [
+        json.loads(line) for line in logger_stream.getvalue().splitlines() if line.strip()
+    ]
+    commands_refused_event = next(
+        payload for payload in payloads if payload.get("event") == "commands_refused"
+    )
+    attempts = commands_refused_event["attempts"]
+    assert len(attempts) == 2
+    assert attempts[0]["raw_response_text"] == "INVALID"
+    assert attempts[0]["is_valid"] is False
 
 
 def test_engine_logs_parsed_commands_validation_and_execution_summary(tmp_path: Path) -> None:

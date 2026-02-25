@@ -533,3 +533,8 @@
   description: "Extend local rule-based command parsing so phrases like MOVE FORWARD/move ahead/run map to MOVE forward with safe default distance and speed; add regression tests."
   dependencies: ["T0106"]
   finished: true
+- id: "T0108"
+  taskName: "Persist raw generation attempt trace"
+  description: "Record each command-generation attempt raw response and validation result in decision tool-call details and refusal logs to debug invalid JSON/commands."
+  dependencies: ["T0107"]
+  finished: true

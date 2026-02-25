@@ -162,7 +162,10 @@ class RobotBrainEngine:
                         name="command_generation",
                         status="OK",
                         summary="Generated candidate command payload.",
-                        details={"retries_used": generation.retries_used},
+                        details={
+                            "retries_used": generation.retries_used,
+                            "attempts": generation.attempts,
+                        },
                     )
                 )
             )
@@ -412,7 +415,10 @@ class RobotBrainEngine:
                     event="commands_refused",
                     turn=turn,
                     message="Command generation failed validation.",
-                    details={"errors": generation.validation.errors},
+                    details={
+                        "errors": generation.validation.errors,
+                        "attempts": generation.attempts,
+                    },
                 )
 
             usage = generation.response.usage

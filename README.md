@@ -207,12 +207,28 @@ Every turn can include:
 - model and token usage (if provider returns usage)
 - classification and reasoning summary (non-CoT)
 - produced JSON + validation outcome
+- command-generation attempt trace in `tool_calls` (raw response text per attempt + validation errors)
 - execution outcome
 - refusal outcome for unsupported intent (no execution)
 - final assistant message
 
 Default sink:
 - JSONL: `logs/decisions.jsonl`
+
+Debug invalid command generation for one turn:
+```bash
+python3 - <<'PY'
+import json
+turn_id = "turn-0002"
+for line in open("logs/decisions.jsonl", encoding="utf-8"):
+    rec = json.loads(line)
+    if rec.get("turn_id") != turn_id:
+        continue
+    for call in rec.get("tool_calls", []):
+        if call.get("name") == "command_generation":
+            print(json.dumps(call.get("details", {}), indent=2))
+PY
+```
 
 Optional sink:
 - SQLite DB (configured in runtime config)

@@ -24,6 +24,7 @@ class CommandGenerationResult:
     prompt: PromptTemplate
     base_prompt: PromptTemplate | None
     retries_used: int
+    attempts: list[dict[str, Any]]
 
 
 class CommandGenerationService:
@@ -53,6 +54,7 @@ class CommandGenerationService:
     def generate(
         self, user_input: str, context: list[dict[str, str]]
     ) -> CommandGenerationResult:
+        attempts: list[dict[str, Any]] = []
         prompt = self.prompt_registry.get(self.generation_prompt_id)
         base_prompt = _get_optional_prompt(self.prompt_registry, self.base_prompt_id)
         response = self.provider.complete(
@@ -61,11 +63,19 @@ class CommandGenerationService:
             context=context,
             temperature=self.temperature,
         )
-        payload, validation = _normalize_and_validate(
+        payload, validation, normalized_candidate = _normalize_and_validate(
             raw_text=response.text,
             user_input=user_input,
             capability_registry=self.capability_registry,
             capability_id=self.capability_id,
+        )
+        attempts.append(
+            _build_attempt_record(
+                phase="initial",
+                raw_response_text=response.text,
+                normalized_candidate=normalized_candidate,
+                validation=validation,
+            )
         )
         retries_used = 0
         if validation.is_valid:
@@ -76,6 +86,7 @@ class CommandGenerationService:
                 prompt=prompt,
                 base_prompt=base_prompt,
                 retries_used=retries_used,
+                attempts=attempts,
             )
 
         current_response = response
@@ -96,11 +107,19 @@ class CommandGenerationService:
                 context=context,
                 temperature=self.temperature,
             )
-            payload, validation = _normalize_and_validate(
+            payload, validation, normalized_candidate = _normalize_and_validate(
                 raw_text=current_response.text,
                 user_input=user_input,
                 capability_registry=self.capability_registry,
                 capability_id=self.capability_id,
+            )
+            attempts.append(
+                _build_attempt_record(
+                    phase=f"retry_{retries_used}",
+                    raw_response_text=current_response.text,
+                    normalized_candidate=normalized_candidate,
+                    validation=validation,
+                )
             )
             current_prompt = fix_prompt
 
@@ -111,6 +130,7 @@ class CommandGenerationService:
             prompt=current_prompt,
             base_prompt=base_prompt,
             retries_used=retries_used,
+            attempts=attempts,
         )
 
 
@@ -129,16 +149,36 @@ def _normalize_and_validate(
     user_input: str,
     capability_registry: CapabilityRegistry,
     capability_id: str,
-) -> tuple[dict[str, Any] | None, ValidationOutcome]:
+) -> tuple[dict[str, Any] | None, ValidationOutcome, dict[str, Any] | None]:
     try:
         parsed = json.loads(raw_text)
     except json.JSONDecodeError:
-        return capability_registry.parse_and_validate(capability_id, raw_text)
+        payload, validation = capability_registry.parse_and_validate(capability_id, raw_text)
+        return payload, validation, None
 
     if isinstance(parsed, dict):
         normalized = normalize_generated_payload(parsed, user_input=user_input)
         payload, validation = capability_registry.parse_and_validate(
             capability_id, json.dumps(normalized)
         )
-        return payload, validation
-    return capability_registry.parse_and_validate(capability_id, raw_text)
+        return payload, validation, normalized
+    payload, validation = capability_registry.parse_and_validate(capability_id, raw_text)
+    return payload, validation, None
+
+
+def _build_attempt_record(
+    *,
+    phase: str,
+    raw_response_text: str,
+    normalized_candidate: dict[str, Any] | None,
+    validation: ValidationOutcome,
+) -> dict[str, Any]:
+    record: dict[str, Any] = {
+        "phase": phase,
+        "raw_response_text": raw_response_text,
+        "is_valid": validation.is_valid,
+        "validation_errors": validation.errors,
+    }
+    if normalized_candidate is not None:
+        record["normalized_candidate"] = normalized_candidate
+    return record

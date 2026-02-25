@@ -21,6 +21,9 @@ def test_command_generation_service_valid_from_local_provider(tmp_path: Path) ->
     assert result.payload is not None
     assert result.payload["commands"][0]["cmd"] == "MOVE"
     assert result.retries_used == 0
+    assert len(result.attempts) == 1
+    assert result.attempts[0]["phase"] == "initial"
+    assert result.attempts[0]["is_valid"] is True
 
 
 def test_command_generation_retries_on_invalid_json(tmp_path: Path) -> None:
@@ -44,6 +47,11 @@ def test_command_generation_retries_on_invalid_json(tmp_path: Path) -> None:
     assert result.retries_used == 1
     assert result.payload is not None
     assert result.payload["commands"][0]["cmd"] == "STOP"
+    assert len(result.attempts) == 2
+    assert result.attempts[0]["raw_response_text"] == "not-json"
+    assert result.attempts[0]["is_valid"] is False
+    assert result.attempts[1]["phase"] == "retry_1"
+    assert result.attempts[1]["is_valid"] is True
 
 
 def test_command_generation_raises_for_unknown_capability_id(tmp_path: Path) -> None:

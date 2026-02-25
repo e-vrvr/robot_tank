@@ -8,7 +8,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0107` Local provider free-form movement parsing.
+- `T0108` Persist raw generation attempt trace.
 
 ## Next Selected Task
 - None. All tasks in `tasks.yaml` are currently marked finished.
@@ -106,10 +106,13 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Updated command-generation prompt and README examples to document free-form movement phrases and normalization behavior.
 - Updated local fallback provider parsing so `MOVE FORWARD`, `move ahead`, `go forward`, and `run` map to `MOVE` with safe default distance (`30cm`) when distance is omitted.
 - Added local-provider and engine regression tests for free-form movement without explicit distance.
+- Added per-attempt command-generation debug trace (`raw_response_text`, validity, and validation errors) to decision `tool_calls` for `command_generation`.
+- Added refusal log enrichment (`commands_refused`) with generation attempt traces for easier debugging.
 - Final verification snapshot:
   - `python3 -m compileall -q src tests` (passed)
   - `PYTHONPYCACHEPREFIX=/tmp/pycache python3.14 -m compileall -q src tests` (passed)
   - `PYTHONPATH=src python3.14 -m robot_brain.cli` with `MOVE FORWARD` then `/quit` (passed; produced valid `MOVE` command)
+  - `PYTHONPATH=src python3.14 -m robot_brain.cli` with `can you step forward please?` then `/quit` (passed; produced valid `MOVE` command)
   - `PYTHONPATH=src python3 -m robot_brain.prompt_lint` (passed)
   - `PYTHONPATH=src python3 -m robot_brain.eval_runner` (passed, `total=7 passed=7 failed=0`)
   - `python3 -m pytest -q` (failed: pytest missing)
@@ -142,6 +145,10 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
   - `python3 -m pytest -q` -> `/opt/homebrew/opt/python@3.14/bin/python3.14: No module named pytest`
   - `PYTHONPATH=src python3 -m robot_brain.prompt_lint` initially failed with import error:
     - `ImportError: cannot import name 'parse_prompt_template' from 'robot_brain.prompt_loader'`
+  - `git commit -m "Persist raw command-generation attempts for validation debugging"` briefly failed with stale lock:
+    - `fatal: Unable to create '.git/index.lock': File exists.`
+  - `ps -ax | rg "[g]it"` in sandbox:
+    - `zsh:1: operation not permitted: ps`
 - Exact error output:
   - `ERROR: Could not find a version that satisfies the requirement pytest (from versions: none)`
   - `ERROR: No matching distribution found for pytest`
@@ -149,11 +156,16 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
   - `ModuleNotFoundError: No module named 'robot_brain'`
   - `/opt/homebrew/opt/python@3.14/bin/python3.14: No module named pytest`
   - `ImportError: cannot import name 'parse_prompt_template' from 'robot_brain.prompt_loader'`
+  - `fatal: Unable to create '/Users/vvagner/WORK/my_prj/robot_tank/.git/index.lock': File exists.`
+  - `zsh:1: operation not permitted: ps`
 - Suspected causes:
   - Environment has no preinstalled `pytest`/`PyYAML`.
   - Outbound network access to package index is unavailable.
   - Running module directly requires install (`pip install -e .`) or `PYTHONPATH=src`.
   - Prompt lint module referenced a renamed loader function (fixed in `T0100` by using `load_prompt_file`).
+  - A short-lived stale git lock file from prior git operation.
+  - Sandbox restrictions prevent using `ps` for process inspection.
 - Immediate next debugging steps (tiny):
   - Install `pytest` in an online environment and run `make verify`.
   - Confirm Freenove board-revision GPIO mapping before real hardware executor implementation.
+  - Retry `git commit` after lock clears.
