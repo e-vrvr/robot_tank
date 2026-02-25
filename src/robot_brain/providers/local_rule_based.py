@@ -61,6 +61,9 @@ def _classify_intent(user_input: str) -> dict[str, object]:
         "backward",
         "left",
         "right",
+        "ahead",
+        "reverse",
+        "run",
     )
     if any(word in text for word in action_words) and any(
         word in text for word in ("joke", "how are you", "hello", "hi")
@@ -83,16 +86,9 @@ def _generate_command_list(user_input: str) -> dict[str, object]:
     text = user_input.lower()
     commands: list[dict[str, object]] = []
 
-    move_match = re.search(r"move\s+(forward|backward)\s+(\d+)\s*cm", text)
-    if move_match:
-        commands.append(
-            {
-                "cmd": "MOVE",
-                "direction": move_match.group(1),
-                "distance_cm": int(move_match.group(2)),
-                "speed": 0.4,
-            }
-        )
+    move_command = _extract_move_command(text)
+    if move_command is not None:
+        commands.append(move_command)
 
     turn_match = re.search(r"turn\s+(left|right)\s+(\d+)", text)
     if turn_match:
@@ -135,6 +131,52 @@ def _generate_command_list(user_input: str) -> dict[str, object]:
         "commands": commands,
         "assistant_message": assistant_message,
     }
+
+
+def _extract_move_command(text: str) -> dict[str, object] | None:
+    direction = _infer_move_direction(text)
+    if direction is None:
+        return None
+
+    explicit_distance = re.search(r"(move|go|run)\s+[a-z\s]*?(\d+)\s*cm", text)
+    if explicit_distance:
+        distance_cm = int(explicit_distance.group(2))
+    else:
+        distance_cm = 30
+
+    return {
+        "cmd": "MOVE",
+        "direction": direction,
+        "distance_cm": distance_cm,
+        "speed": 0.4,
+    }
+
+
+def _infer_move_direction(text: str) -> str | None:
+    backward_patterns = (
+        r"\bmove\s+backward\b",
+        r"\bmove\s+back\b",
+        r"\bgo\s+backward\b",
+        r"\bgo\s+back\b",
+        r"\breverse\b",
+        r"\bbackward\b",
+    )
+    if any(re.search(pattern, text) for pattern in backward_patterns):
+        return "backward"
+
+    forward_patterns = (
+        r"\bmove\s+forward\b",
+        r"\bmove\s+ahead\b",
+        r"\bmove\s+on\b",
+        r"\bgo\s+forward\b",
+        r"\bgo\s+ahead\b",
+        r"\bforward\b",
+        r"\bahead\b",
+        r"\brun\b",
+    )
+    if any(re.search(pattern, text) for pattern in forward_patterns):
+        return "forward"
+    return None
 
 
 def _smalltalk_reply(user_input: str) -> str:

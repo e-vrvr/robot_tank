@@ -72,6 +72,25 @@ def test_engine_action_path_executes_dry_run(tmp_path: Path) -> None:
     assert "MockExecutor" in tool_names
 
 
+def test_engine_action_path_accepts_move_forward_without_distance(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = LocalRuleBasedProvider()
+    sink = _InMemoryAuditSink()
+    engine = _build_engine(provider=provider, registry=registry, sink=sink)
+
+    result = engine.handle_turn(
+        TurnContext(session_id="s1", turn_id="t2b", user_input="MOVE FORWARD"), dry_run=True
+    )
+
+    assert result.intent == IntentType.ROBOT_ACTION
+    assert result.command_payload is not None
+    command = result.command_payload["commands"][0]
+    assert command["cmd"] == "MOVE"
+    assert command["direction"] == "forward"
+    assert command["distance_cm"] == 30
+    assert result.execution_outcome is not None
+
+
 def test_engine_refuses_when_commands_stay_invalid(tmp_path: Path) -> None:
     registry = _build_prompt_registry(tmp_path)
     provider = _BrokenCommandProvider()

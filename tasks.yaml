@@ -528,3 +528,8 @@
   description: "Update command prompt guidance and README examples for free-form movement phrasing and normalization behavior."
   dependencies: ["T0105"]
   finished: true
+- id: "T0107"
+  taskName: "Local provider free-form movement parsing"
+  description: "Extend local rule-based command parsing so phrases like MOVE FORWARD/move ahead/run map to MOVE forward with safe default distance and speed; add regression tests."
+  dependencies: ["T0106"]
+  finished: true

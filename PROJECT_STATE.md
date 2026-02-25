@@ -8,7 +8,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0106` Prompt/docs for free-form commands.
+- `T0107` Local provider free-form movement parsing.
 
 ## Next Selected Task
 - None. All tasks in `tasks.yaml` are currently marked finished.
@@ -104,9 +104,12 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added command-output normalization before validation to map free-form aliases (e.g., forward/ahead/run/go) into strict schema-compatible commands with safe defaults.
 - Added tests covering alias normalization (`FORWARD`, `AHEAD`, `GO`, `RUN`) and engine execution path for normalized forward movement.
 - Updated command-generation prompt and README examples to document free-form movement phrases and normalization behavior.
+- Updated local fallback provider parsing so `MOVE FORWARD`, `move ahead`, `go forward`, and `run` map to `MOVE` with safe default distance (`30cm`) when distance is omitted.
+- Added local-provider and engine regression tests for free-form movement without explicit distance.
 - Final verification snapshot:
   - `python3 -m compileall -q src tests` (passed)
   - `PYTHONPYCACHEPREFIX=/tmp/pycache python3.14 -m compileall -q src tests` (passed)
+  - `PYTHONPATH=src python3.14 -m robot_brain.cli` with `MOVE FORWARD` then `/quit` (passed; produced valid `MOVE` command)
   - `PYTHONPATH=src python3 -m robot_brain.prompt_lint` (passed)
   - `PYTHONPATH=src python3 -m robot_brain.eval_runner` (passed, `total=7 passed=7 failed=0`)
   - `python3 -m pytest -q` (failed: pytest missing)
