@@ -547,4 +547,4 @@
   taskName: "Prompt contract for cmd-only command objects"
   description: "Strengthen command-generation prompt to require `commands[].cmd` keys (not `type`) and add prompt contract test assertions."
   dependencies: ["T0109"]
-  finished: false
+  finished: true

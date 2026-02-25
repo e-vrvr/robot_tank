@@ -17,9 +17,16 @@ Allowed command list schema:
 Respond with JSON only:
 {
   "type": "COMMAND_LIST",
-  "commands": [],
+  "commands": [
+    {"cmd": "MOVE", "direction": "forward", "distance_cm": 30, "speed": 0.4},
+    {"cmd": "TURN", "direction": "left", "angle_deg": 45, "speed": 0.3}
+  ],
   "assistant_message": "Short user-facing summary."
 }
+
+Strict command object key contract:
+- Inside `commands`, always use key `cmd` for command name.
+- Never use `type` inside command objects (invalid: `{\"type\": \"MOVE\"}`).
 
 Safety defaults for movement commands:
 - Use conservative speed when user did not specify speed:

@@ -8,11 +8,11 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0109` Normalize command object type-key alias.
+- `T0110` Prompt contract for cmd-only command objects.
 
 ## Next Selected Task
-- `T0110` Prompt contract for cmd-only command objects.
-- Why next: it is the lowest-id unfinished task with all dependencies satisfied.
+- None. All tasks in `tasks.yaml` are currently marked finished.
+- Why next: no unfinished runnable tasks remain.
 
 ## What Works
 - Core package scaffold and import smoke test.
@@ -110,11 +110,16 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added refusal log enrichment (`commands_refused`) with generation attempt traces for easier debugging.
 - Added normalization support for `commands[].type` as alias to `commands[].cmd`, fixing LLM outputs that emit `"type": "MOVE"`/`"type": "TURN"` inside command objects.
 - Added command-generation and engine regression coverage for mixed `type`-key command outputs.
+- Strengthened `prompts/command_generation.md` contract with explicit `commands[].cmd` examples and invalid `commands[].type` warning.
+- Strengthened `prompts/fix_invalid_json.md` to explicitly require `commands[].cmd` keys.
+- Added prompt contract tests for `cmd`-only command object guidance.
 - Final verification snapshot:
   - `python3 -m compileall -q src tests` (passed)
   - `PYTHONPYCACHEPREFIX=/tmp/pycache python3.14 -m compileall -q src tests` (passed)
+  - `PYTHONPATH=src python3.14 -m robot_brain.prompt_lint` (passed)
   - `PYTHONPATH=src python3.14 -m robot_brain.cli` with `MOVE FORWARD` then `/quit` (passed; produced valid `MOVE` command)
   - `PYTHONPATH=src python3.14 -m robot_brain.cli` with `can you step forward please?` then `/quit` (passed; produced valid `MOVE` command)
+  - `PYTHONPATH=src python3.14 -m robot_brain.cli` with `can you please but please move forward and then turn left` then `/quit` (passed; produced valid `MOVE` command)
   - `PYTHONPATH=src python3 -m robot_brain.prompt_lint` (passed)
   - `PYTHONPATH=src python3 -m robot_brain.eval_runner` (passed, `total=7 passed=7 failed=0`)
   - `python3 -m pytest -q` (failed: pytest missing)
