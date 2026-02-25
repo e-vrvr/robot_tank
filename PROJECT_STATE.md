@@ -8,10 +8,10 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0101` Global system base prompt composition.
+- `T0102` System base prompt tests.
 
 ## Next Selected Task
-- `T0102` System base prompt tests.
+- `T0103` System prompt docs update.
 - Why next: it is the lowest-id unfinished task with satisfied dependencies.
 
 ## What Works
@@ -99,6 +99,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Updated README and architecture docs for safety layers, replay/trace commands, prompt lint, capability registry, and golden eval workflows.
 - Updated README/architecture contract tests to assert new commands, modules, and diagram references.
 - Added global `prompts/system_base.md` and composed it into classifier/command/smalltalk system prompts while recording prompt refs in audit entries.
+- Added tests for composed base-prompt usage in classifier/command services, prompt-ref audit capture of `system_base`, and default/lint prompt contracts.
 - Final verification snapshot:
   - `python3 -m compileall -q src tests` (passed)
   - `PYTHONPYCACHEPREFIX=/tmp/pycache python3.14 -m compileall -q src tests` (passed)

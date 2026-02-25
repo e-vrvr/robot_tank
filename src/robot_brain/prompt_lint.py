@@ -9,6 +9,7 @@ from typing import Iterable
 from robot_brain.prompt_loader import load_prompt_file
 
 _REQUIRED_PROMPTS = {
+    "system_base": "ROBOT BRAIN",
     "intent_classification": "INTENT_CLASSIFICATION",
     "command_generation": "COMMAND_GENERATION",
     "fix_invalid_json": "FIX_INVALID_JSON",

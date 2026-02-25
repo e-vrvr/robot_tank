@@ -4,6 +4,7 @@ from robot_brain.prompt_lint import lint_prompts
 
 
 def test_prompt_lint_passes_for_valid_required_prompts(tmp_path: Path) -> None:
+    _write_prompt(tmp_path, "system_base", "v1", "ROBOT BRAIN")
     _write_prompt(tmp_path, "intent_classification", "v1", "INTENT_CLASSIFICATION")
     _write_prompt(tmp_path, "command_generation", "v1", "COMMAND_GENERATION")
     _write_prompt(tmp_path, "fix_invalid_json", "v1", "FIX_INVALID_JSON")
@@ -15,6 +16,7 @@ def test_prompt_lint_passes_for_valid_required_prompts(tmp_path: Path) -> None:
 
 
 def test_prompt_lint_detects_missing_required_prompt(tmp_path: Path) -> None:
+    _write_prompt(tmp_path, "system_base", "v1", "ROBOT BRAIN")
     _write_prompt(tmp_path, "intent_classification", "v1", "INTENT_CLASSIFICATION")
     _write_prompt(tmp_path, "command_generation", "v1", "COMMAND_GENERATION")
     _write_prompt(tmp_path, "fix_invalid_json", "v1", "FIX_INVALID_JSON")
@@ -33,6 +35,7 @@ def test_prompt_lint_detects_duplicate_prompt_ids(tmp_path: Path) -> None:
         "---\nid: command_generation\nversion: v2\n---\nCOMMAND_GENERATION\n",
         encoding="utf-8",
     )
+    _write_prompt(tmp_path, "system_base", "v1", "ROBOT BRAIN")
     _write_prompt(tmp_path, "intent_classification", "v1", "INTENT_CLASSIFICATION")
     _write_prompt(tmp_path, "fix_invalid_json", "v1", "FIX_INVALID_JSON")
     _write_prompt(tmp_path, "smalltalk_response", "v1", "SMALLTALK")

@@ -9,6 +9,7 @@ def test_default_prompt_set_contains_required_ids() -> None:
     registry.load()
 
     required = {
+        "system_base",
         "intent_classification",
         "command_generation",
         "fix_invalid_json",

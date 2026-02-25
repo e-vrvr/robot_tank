@@ -1,6 +1,8 @@
 from pathlib import Path
+import json
 
 from robot_brain.models import IntentType
+from robot_brain.models import LLMResponse
 from robot_brain.prompt_registry import PromptRegistry
 from robot_brain.providers.local_rule_based import LocalRuleBasedProvider
 from robot_brain.services.classifier import IntentClassifierService
@@ -53,6 +55,38 @@ def test_classifier_service_clamps_confidence_range(tmp_path: Path) -> None:
     assert bad.confidence == 0.5
 
 
+def test_classifier_service_composes_system_base_prompt_when_available(tmp_path: Path) -> None:
+    (tmp_path / "base.md").write_text(
+        "---\n"
+        "id: system_base\n"
+        "version: v1\n"
+        "---\n"
+        "ROBOT BRAIN\n"
+        "BASE_RULES\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "intent.md").write_text(
+        "---\n"
+        "id: intent_classification\n"
+        "version: v1\n"
+        "---\n"
+        "INTENT_CLASSIFICATION\n"
+        "TASK_RULES\n",
+        encoding="utf-8",
+    )
+    registry = PromptRegistry(tmp_path)
+    registry.load()
+    provider = _CapturePromptProvider()
+    service = IntentClassifierService(provider=provider, prompt_registry=registry)
+
+    result, _, _ = service.classify("hello", [])
+    assert result.intent == IntentType.SMALLTALK
+    assert provider.last_prompt is not None
+    assert "BASE_RULES" in provider.last_prompt
+    assert "TASK_RULES" in provider.last_prompt
+    assert "TASK_PROMPT[intent_classification@v1]" in provider.last_prompt
+
+
 class _ConfidenceProvider:
     def __init__(self) -> None:
         self._calls = 0
@@ -69,3 +103,22 @@ class _ConfidenceProvider:
         from robot_brain.models import LLMResponse
 
         return LLMResponse(text=text, model="confidence-provider")
+
+
+class _CapturePromptProvider:
+    def __init__(self) -> None:
+        self.last_prompt: str | None = None
+
+    def complete(self, *, prompt: str, user_input: str, context, temperature: float):
+        _ = (user_input, context, temperature)
+        self.last_prompt = prompt
+        return LLMResponse(
+            text=json.dumps(
+                {
+                    "intent": "SMALLTALK",
+                    "reasoning_summary": "chat request",
+                    "confidence": 0.9,
+                }
+            ),
+            model="capture-provider",
+        )

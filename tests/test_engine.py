@@ -61,6 +61,8 @@ def test_engine_action_path_executes_dry_run(tmp_path: Path) -> None:
     assert sink.records[0]["hardware_target"]["executor"] == "MockExecutor"
     assert sink.records[0]["hardware_target"]["dry_run"] is True
     assert "MOVE" in sink.records[0]["mapped_action_summary"]
+    prompt_ids = [item["prompt_id"] for item in sink.records[0]["prompts"]]
+    assert "system_base" in prompt_ids
     tool_names = [item["name"] for item in sink.records[0]["tool_calls"]]
     assert "intent_classifier" in tool_names
     assert "command_generation" in tool_names
@@ -357,6 +359,13 @@ def _build_engine(
 
 def _build_prompt_registry(tmp_path: Path) -> PromptRegistry:
     prompts = {
+        "system_base.md": (
+            "---\n"
+            "id: system_base\n"
+            "version: v1\n"
+            "---\n"
+            "ROBOT BRAIN\n"
+        ),
         "intent_classification.md": (
             "---\n"
             "id: intent_classification\n"

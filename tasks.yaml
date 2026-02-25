@@ -507,7 +507,7 @@
   taskName: "System base prompt tests"
   description: "Add tests proving composed system prompt usage and prompt-reference audit capture for `system_base`."
   dependencies: ["T0101"]
-  finished: false
+  finished: true
 - id: "T0103"
   taskName: "System prompt docs update"
   description: "Document `prompts/system_base.md` behavior and usage in README and architecture docs."

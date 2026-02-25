@@ -60,6 +60,27 @@ def test_command_generation_raises_for_unknown_capability_id(tmp_path: Path) -> 
         service.generate("move forward 30cm", [])
 
 
+def test_command_generation_composes_system_base_prompt_when_available(tmp_path: Path) -> None:
+    (tmp_path / "system_base.md").write_text(
+        "---\nid: system_base\nversion: v1\n---\nROBOT BRAIN\nBASE_RULES\n",
+        encoding="utf-8",
+    )
+    _write_prompts(tmp_path)
+    registry = PromptRegistry(tmp_path)
+    registry.load()
+    provider = _CaptureGenerationPromptProvider()
+    service = CommandGenerationService(
+        provider=provider,
+        prompt_registry=registry,
+        max_retries=1,
+    )
+    result = service.generate("stop", [])
+    assert result.validation.is_valid is True
+    assert provider.last_prompt is not None
+    assert "BASE_RULES" in provider.last_prompt
+    assert "TASK_PROMPT[command_generation@v1]" in provider.last_prompt
+
+
 class _SequenceProvider:
     def __init__(self, responses: list[str]) -> None:
         self._responses = responses
@@ -70,6 +91,19 @@ class _SequenceProvider:
         text = self._responses[self._idx]
         self._idx = min(self._idx + 1, len(self._responses) - 1)
         return LLMResponse(text=text, model="sequence-test")
+
+
+class _CaptureGenerationPromptProvider:
+    def __init__(self) -> None:
+        self.last_prompt: str | None = None
+
+    def complete(self, *, prompt: str, user_input: str, context, temperature: float):
+        _ = (user_input, context, temperature)
+        self.last_prompt = prompt
+        return LLMResponse(
+            text='{"schema_version":"1.0","type":"COMMAND_LIST","commands":[{"cmd":"STOP"}],"assistant_message":"ok"}',
+            model="capture-generation-provider",
+        )
 
 
 def _write_prompts(tmp_path: Path) -> None:
