@@ -89,6 +89,7 @@ These interfaces are intentionally DI-friendly so you can swap components:
 
 ## Prompts
 Prompt files are external and reloadable:
+- `prompts/system_base.md`
 - `prompts/intent_classification.md`
 - `prompts/command_generation.md`
 - `prompts/fix_invalid_json.md`
@@ -104,6 +105,11 @@ version: <version>
 ```
 
 Decision records capture prompt `id`, `version`, and SHA-256 hash for auditability.
+
+Prompt layering behavior:
+- `system_base` is prepended to all LLM calls as the global system policy.
+- Task-specific prompts (`intent_classification`, `command_generation`, `fix_invalid_json`, `smalltalk_response`) are appended per call.
+- Audit records include references for both `system_base` and task prompts.
 
 ## Run
 1. Create and activate a virtual environment:

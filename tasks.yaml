@@ -512,4 +512,4 @@
   taskName: "System prompt docs update"
   description: "Document `prompts/system_base.md` behavior and usage in README and architecture docs."
   dependencies: ["T0102"]
-  finished: false
+  finished: true

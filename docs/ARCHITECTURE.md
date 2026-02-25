@@ -108,6 +108,8 @@ flowchart LR
 - `src/robot_brain/prompt_loader.py` and `src/robot_brain/prompt_registry.py`
   - Prompt parsing (`id`, `version`, body) + SHA-256.
   - Reload support.
+- `src/robot_brain/prompt_compose.py`
+  - Layered system-prompt composition (`system_base` + task prompt).
 - `src/robot_brain/providers/*`
   - `OllamaProvider` for local model inference via `http://localhost:11434/api/chat`.
   - Local deterministic provider fallback for offline/test usage.
@@ -128,6 +130,7 @@ flowchart LR
 2. Handle slash command early if present.
 3. Build turn context (`session_id`, `turn_id`).
 4. Classify intent via classifier service.
+4a. Compose system prompt from `system_base` + task prompt for each LLM call.
 5. If intent is `UNSUPPORTED`: refuse with explanation, skip generation/execution, and write refusal audit record.
 6. If action/mixed: generate strict JSON command list.
 7. Validate command list schema.

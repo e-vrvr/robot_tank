@@ -8,4 +8,5 @@ def test_architecture_doc_has_mermaid_and_key_sections() -> None:
     assert "src/robot_brain/engine.py" in content
     assert "src/robot_brain/capability_registry.py" in content
     assert "src/robot_brain/replay.py" in content
+    assert "src/robot_brain/prompt_compose.py" in content
     assert "ExecutionGuard" in content
