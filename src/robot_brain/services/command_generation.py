@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 from typing import Any
 
 from robot_brain.capability_registry import CapabilityRegistry
+from robot_brain.command_normalization import normalize_generated_payload
 from robot_brain.interfaces import LLMProvider
 from robot_brain.models import LLMResponse
 from robot_brain.models import ValidationOutcome
@@ -59,8 +61,11 @@ class CommandGenerationService:
             context=context,
             temperature=self.temperature,
         )
-        payload, validation = self.capability_registry.parse_and_validate(
-            self.capability_id, response.text
+        payload, validation = _normalize_and_validate(
+            raw_text=response.text,
+            user_input=user_input,
+            capability_registry=self.capability_registry,
+            capability_id=self.capability_id,
         )
         retries_used = 0
         if validation.is_valid:
@@ -91,8 +96,11 @@ class CommandGenerationService:
                 context=context,
                 temperature=self.temperature,
             )
-            payload, validation = self.capability_registry.parse_and_validate(
-                self.capability_id, current_response.text
+            payload, validation = _normalize_and_validate(
+                raw_text=current_response.text,
+                user_input=user_input,
+                capability_registry=self.capability_registry,
+                capability_id=self.capability_id,
             )
             current_prompt = fix_prompt
 
@@ -113,3 +121,24 @@ def _get_optional_prompt(
         return prompt_registry.get(prompt_id)
     except KeyError:
         return None
+
+
+def _normalize_and_validate(
+    *,
+    raw_text: str,
+    user_input: str,
+    capability_registry: CapabilityRegistry,
+    capability_id: str,
+) -> tuple[dict[str, Any] | None, ValidationOutcome]:
+    try:
+        parsed = json.loads(raw_text)
+    except json.JSONDecodeError:
+        return capability_registry.parse_and_validate(capability_id, raw_text)
+
+    if isinstance(parsed, dict):
+        normalized = normalize_generated_payload(parsed, user_input=user_input)
+        payload, validation = capability_registry.parse_and_validate(
+            capability_id, json.dumps(normalized)
+        )
+        return payload, validation
+    return capability_registry.parse_and_validate(capability_id, raw_text)

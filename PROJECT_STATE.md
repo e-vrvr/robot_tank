@@ -8,11 +8,11 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0103` System prompt docs update.
+- `T0104` Command alias normalization layer.
 
 ## Next Selected Task
-- None. All tasks in `tasks.yaml` are currently marked finished.
-- Why next: no unfinished runnable tasks remain.
+- `T0105` Alias normalization tests.
+- Why next: it is the lowest-id unfinished task with satisfied dependencies.
 
 ## What Works
 - Core package scaffold and import smoke test.
@@ -101,6 +101,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Added global `prompts/system_base.md` and composed it into classifier/command/smalltalk system prompts while recording prompt refs in audit entries.
 - Added tests for composed base-prompt usage in classifier/command services, prompt-ref audit capture of `system_base`, and default/lint prompt contracts.
 - Updated README and architecture docs to describe global `system_base` prompt layering and traceability.
+- Added command-output normalization before validation to map free-form aliases (e.g., forward/ahead/run/go) into strict schema-compatible commands with safe defaults.
 - Final verification snapshot:
   - `python3 -m compileall -q src tests` (passed)
   - `PYTHONPYCACHEPREFIX=/tmp/pycache python3.14 -m compileall -q src tests` (passed)

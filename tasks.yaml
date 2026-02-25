@@ -513,3 +513,18 @@
   description: "Document `prompts/system_base.md` behavior and usage in README and architecture docs."
   dependencies: ["T0102"]
   finished: true
+- id: "T0104"
+  taskName: "Command alias normalization layer"
+  description: "Normalize free-form movement/action aliases from model output into strict schema-compatible commands before validation."
+  dependencies: ["T0103"]
+  finished: true
+- id: "T0105"
+  taskName: "Alias normalization tests"
+  description: "Add tests for aliases like forward/ahead/run/go mapping into valid MOVE commands with safe defaults."
+  dependencies: ["T0104"]
+  finished: false
+- id: "T0106"
+  taskName: "Prompt/docs for free-form commands"
+  description: "Update command prompt guidance and README examples for free-form movement phrasing and normalization behavior."
+  dependencies: ["T0105"]
+  finished: false
