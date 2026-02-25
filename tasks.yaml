@@ -527,4 +527,4 @@
   taskName: "Prompt/docs for free-form commands"
   description: "Update command prompt guidance and README examples for free-form movement phrasing and normalization behavior."
   dependencies: ["T0105"]
-  finished: false
+  finished: true

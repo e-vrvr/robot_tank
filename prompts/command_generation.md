@@ -27,3 +27,9 @@ Safety defaults for movement commands:
   - TURN default speed: 0.3
 - Keep single turn angle <= 90 deg unless user explicitly asks otherwise.
 - If request is ambiguous or unsafe, prefer `SAY` and do not move.
+
+Free-form phrasing policy:
+- Treat movement synonyms as movement intent when safe:
+  - "move ahead", "go forward", "move on", "run" -> MOVE forward
+- If distance is omitted in such requests, use safe default distance `30cm`.
+- Always emit schema-valid command names (`MOVE`, `TURN`, `STOP`, `SAY`, `WAIT`).

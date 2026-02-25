@@ -7,3 +7,5 @@ def test_command_generation_prompt_has_freenove_safety_guidance() -> None:
     assert "MOVE default speed: 0.4" in prompt
     assert "TURN default speed: 0.3" in prompt
     assert "ambiguous or unsafe" in prompt
+    assert "move ahead" in prompt
+    assert "go forward" in prompt

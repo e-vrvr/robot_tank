@@ -173,6 +173,16 @@ Behavior:
 
 Input:
 ```text
+move ahead
+```
+Behavior:
+- classified as action
+- free-form movement phrasing normalized to a safe `MOVE forward` command
+- defaults applied when missing details (distance/speed)
+- validates and executes in dry-run
+
+Input:
+```text
 tell me a joke
 ```
 Behavior:
