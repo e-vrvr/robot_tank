@@ -154,7 +154,11 @@ class RobotBrainEngine:
                 },
             )
         elif classification.intent in {IntentType.ROBOT_ACTION, IntentType.MIXED}:
-            generation = self.command_generator.generate(turn.user_input, context)
+            generation_context = _build_action_generation_context(
+                user_input=turn.user_input,
+                full_context=context,
+            )
+            generation = self.command_generator.generate(turn.user_input, generation_context)
             decision.tool_calls.append(
                 model_to_dict(
                     ToolCallRecord(
@@ -574,3 +578,28 @@ def _append_prompt_ref(decision: DecisionRecord, prompt_template) -> None:
         ):
             return
     decision.prompts.append(candidate)
+
+
+def _build_action_generation_context(
+    *, user_input: str, full_context: list[dict[str, str]]
+) -> list[dict[str, str]]:
+    if _explicit_replay_request(user_input):
+        return full_context
+    return []
+
+
+def _explicit_replay_request(user_input: str) -> bool:
+    lower = user_input.lower()
+    replay_markers = (
+        "repeat",
+        "again",
+        "as before",
+        "same as before",
+        "previous command",
+        "previous commands",
+        "last command",
+        "last commands",
+        "continue previous",
+        "continue with previous",
+    )
+    return any(marker in lower for marker in replay_markers)

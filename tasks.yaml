@@ -548,3 +548,18 @@
   description: "Strengthen command-generation prompt to require `commands[].cmd` keys (not `type`) and add prompt contract test assertions."
   dependencies: ["T0109"]
   finished: true
+- id: "T0111"
+  taskName: "Action delta mode in generation context"
+  description: "For robot action turns, prune prior-turn memory from command-generation context unless the user explicitly requests replay/continuation of previous commands."
+  dependencies: ["T0110"]
+  finished: true
+- id: "T0112"
+  taskName: "Document delta-mode behavior"
+  description: "Update README to describe action delta mode and explicit replay phrasing behavior."
+  dependencies: ["T0111"]
+  finished: false
+- id: "T0113"
+  taskName: "Local provider classify go-back as action"
+  description: "Fix local fallback classifier so 'go back' and similar backward intent are classified as ROBOT_ACTION, with regression tests."
+  dependencies: ["T0112"]
+  finished: false

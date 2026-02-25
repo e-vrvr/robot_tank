@@ -425,6 +425,55 @@ def test_engine_executes_when_generation_uses_type_key_in_commands(tmp_path: Pat
     assert commands[1]["cmd"] == "TURN"
 
 
+def test_engine_prunes_prior_history_for_new_action_delta(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = _ContextSensitiveProvider()
+    sink = _InMemoryAuditSink()
+    engine = _build_engine(provider=provider, registry=registry, sink=sink)
+
+    engine.memory.add_user_message("move forward and turn left")
+    engine.memory.add_assistant_message("Moving forward and turning left.")
+
+    result = engine.handle_turn(
+        TurnContext(session_id="s1", turn_id="t18", user_input="now go back"),
+        dry_run=True,
+    )
+
+    assert result.execution_outcome is not None
+    commands = result.command_payload["commands"] if result.command_payload is not None else []
+    assert len(commands) == 1
+    assert commands[0]["cmd"] == "MOVE"
+    assert commands[0]["direction"] == "backward"
+    assert provider.last_generation_context == []
+
+
+def test_engine_keeps_history_when_explicit_replay_requested(tmp_path: Path) -> None:
+    registry = _build_prompt_registry(tmp_path)
+    provider = _ContextSensitiveProvider()
+    sink = _InMemoryAuditSink()
+    engine = _build_engine(provider=provider, registry=registry, sink=sink)
+
+    engine.memory.add_user_message("move forward and turn left")
+    engine.memory.add_assistant_message("Moving forward and turning left.")
+
+    result = engine.handle_turn(
+        TurnContext(
+            session_id="s1",
+            turn_id="t19",
+            user_input="repeat previous commands and then go back",
+        ),
+        dry_run=True,
+    )
+
+    assert result.execution_outcome is not None
+    commands = result.command_payload["commands"] if result.command_payload is not None else []
+    assert len(commands) == 3
+    assert commands[0]["cmd"] == "MOVE"
+    assert commands[1]["cmd"] == "TURN"
+    assert commands[2]["cmd"] == "MOVE"
+    assert len(provider.last_generation_context) > 0
+
+
 def _build_engine(
     provider,
     registry: PromptRegistry,
@@ -719,3 +768,74 @@ class _TypeKeyCommandsProvider:
                 model="type-key-provider",
             )
         raise AssertionError("Unexpected prompt mode for type-key provider.")
+
+
+class _ContextSensitiveProvider:
+    def __init__(self) -> None:
+        self.last_generation_context: list[dict[str, str]] = []
+
+    def complete(self, *, prompt: str, user_input: str, context, temperature: float):
+        _ = (user_input, temperature)
+        prompt_upper = prompt.upper()
+        if "INTENT_CLASSIFICATION" in prompt_upper:
+            return LLMResponse(
+                text=json.dumps(
+                    {
+                        "intent": "ROBOT_ACTION",
+                        "reasoning_summary": "Movement request.",
+                        "confidence": 1.0,
+                    }
+                ),
+                model="context-sensitive-provider",
+            )
+        if "COMMAND_GENERATION" in prompt_upper:
+            self.last_generation_context = list(context)
+            has_prior_move = any(
+                "forward" in str(message.get("content", "")).lower() for message in context
+            )
+            if has_prior_move:
+                return LLMResponse(
+                    text=json.dumps(
+                        {
+                            "commands": [
+                                {
+                                    "cmd": "MOVE",
+                                    "direction": "forward",
+                                    "distance_cm": 30,
+                                    "speed": 0.4,
+                                },
+                                {
+                                    "cmd": "TURN",
+                                    "direction": "left",
+                                    "angle_deg": 90,
+                                    "speed": 0.3,
+                                },
+                                {
+                                    "cmd": "MOVE",
+                                    "direction": "backward",
+                                    "distance_cm": 30,
+                                    "speed": 0.4,
+                                },
+                            ],
+                            "assistant_message": "Forward, turn left, then backward.",
+                        }
+                    ),
+                    model="context-sensitive-provider",
+                )
+            return LLMResponse(
+                text=json.dumps(
+                    {
+                        "commands": [
+                            {
+                                "cmd": "MOVE",
+                                "direction": "backward",
+                                "distance_cm": 30,
+                                "speed": 0.4,
+                            }
+                        ],
+                        "assistant_message": "Moving backward.",
+                    }
+                ),
+                model="context-sensitive-provider",
+            )
+        raise AssertionError("Unexpected prompt mode for context-sensitive provider.")

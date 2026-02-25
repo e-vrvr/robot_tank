@@ -8,11 +8,11 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Deterministic selection rule: pick the lowest-id unfinished task whose dependencies are all finished.
 
 ## Last Completed Task
-- `T0110` Prompt contract for cmd-only command objects.
+- `T0111` Action delta mode in generation context.
 
 ## Next Selected Task
-- None. All tasks in `tasks.yaml` are currently marked finished.
-- Why next: no unfinished runnable tasks remain.
+- `T0112` Document delta-mode behavior.
+- Why next: it is the lowest-id unfinished task with all dependencies satisfied.
 
 ## What Works
 - Core package scaffold and import smoke test.
@@ -113,6 +113,11 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - Strengthened `prompts/command_generation.md` contract with explicit `commands[].cmd` examples and invalid `commands[].type` warning.
 - Strengthened `prompts/fix_invalid_json.md` to explicitly require `commands[].cmd` keys.
 - Added prompt contract tests for `cmd`-only command object guidance.
+- Added action delta mode in engine: command-generation no longer receives prior-turn memory by default for action turns.
+- Added explicit replay override markers (e.g., "repeat", "again", "previous commands") so history can be used when the user asks for continuation.
+- Added engine regression coverage proving:
+  - no replay of prior action history for new independent commands,
+  - replay remains possible when explicitly requested.
 - Final verification snapshot:
   - `python3 -m compileall -q src tests` (passed)
   - `PYTHONPYCACHEPREFIX=/tmp/pycache python3.14 -m compileall -q src tests` (passed)
@@ -120,6 +125,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
   - `PYTHONPATH=src python3.14 -m robot_brain.cli` with `MOVE FORWARD` then `/quit` (passed; produced valid `MOVE` command)
   - `PYTHONPATH=src python3.14 -m robot_brain.cli` with `can you step forward please?` then `/quit` (passed; produced valid `MOVE` command)
   - `PYTHONPATH=src python3.14 -m robot_brain.cli` with `can you please but please move forward and then turn left` then `/quit` (passed; produced valid `MOVE` command)
+  - `PYTHONPATH=src python3.14 -m robot_brain.cli` with `forward+left` then `now go back` (behavior no longer replays prior action history in generation context; local fallback classification for `go back` remains a known issue tracked in tasks)
   - `PYTHONPATH=src python3 -m robot_brain.prompt_lint` (passed)
   - `PYTHONPATH=src python3 -m robot_brain.eval_runner` (passed, `total=7 passed=7 failed=0`)
   - `python3 -m pytest -q` (failed: pytest missing)
@@ -128,6 +134,7 @@ Deliver a local terminal Robot Brain that supports smalltalk and robot-action re
 - `pytest` is not installed in this environment and cannot be downloaded due network/DNS restrictions.
 - `PyYAML` is not installed; `tasks.yaml` is currently maintained directly as text.
 - Freenove Tank hardware specifics (exact GPIO/PWM mapping per board revision) still need to be captured before real hardware executor work.
+- Local fallback classifier currently may classify `"go back"` as smalltalk instead of action; tracked as `T0113`.
 
 ## Run Commands
 - Create virtual env: `python3 -m venv .venv`
